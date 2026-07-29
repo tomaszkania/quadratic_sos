@@ -161,6 +161,29 @@ def decomposition(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = Tru
     raise RuntimeError("Representable element but no 5-square decomposition found")
 
 
+
+def verify_decomposition(order: RealQuadraticOrder, alpha: Pair, roots: List[Pair]) -> bool:
+    """Verify an integral sum-of-squares certificate exactly.
+
+    Parameters
+    ----------
+    order : RealQuadraticOrder
+        Ambient maximal order.
+    alpha : tuple[int, int]
+        Claimed target.
+    roots : list[tuple[int, int]]
+        Proposed roots.
+
+    Returns
+    -------
+    bool
+        ``True`` exactly when ``alpha`` equals the sum of the listed squares.
+    """
+    total = ZERO
+    for root in roots:
+        total = order.add(total, order.sqr(root))
+    return total == alpha
+
 def _pair_sum_set(order: RealQuadraticOrder, squares: List[Pair]) -> Set[Pair]:
     """Return the unordered pair-sum set ``{s_i + s_j}``.
 

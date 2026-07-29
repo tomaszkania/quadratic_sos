@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 import math
+from statistics import median
+from time import perf_counter
 from typing import Dict, List, Optional, Tuple
 
 from quadratic_sos.enumeration import _exact_row_interval, enumerate_search_set, relevant_squares
@@ -275,3 +277,72 @@ def _is_squarefree_non_square(D: int) -> bool:
             return False
         p += 1
     return True
+
+
+@dataclass(frozen=True)
+class ExactLengthBenchmarkRow:
+    """One specialised-versus-independent exact-length benchmark row."""
+
+    D: int
+    alpha: Pair
+    length: Optional[int]
+    specialised_ms: float
+    brute_force_ms: float
+
+
+def benchmark_exact_length(
+    cases: List[Tuple[int, Pair]],
+    *,
+    repeats: int = 3,
+) -> List[ExactLengthBenchmarkRow]:
+    """Benchmark the production exact-length routine against the validator.
+
+    Parameters
+    ----------
+    cases : list[tuple[int, tuple[int, int]]]
+        Pairs ``(D, alpha)``.
+    repeats : int, default=3
+        Number of repeated timings; the median is reported.
+
+    Returns
+    -------
+    list[ExactLengthBenchmarkRow]
+        Exact agreement and timing information for every case.
+
+    Raises
+    ------
+    ValueError
+        If ``repeats`` is not positive or if the two exact methods disagree.
+    """
+    if repeats <= 0:
+        raise ValueError("repeats must be positive")
+    rows: List[ExactLengthBenchmarkRow] = []
+    for D, alpha in cases:
+        order = RealQuadraticOrder(D)
+        specialised_times: List[float] = []
+        brute_times: List[float] = []
+        specialised: Optional[int] = None
+        brute: Optional[int] = None
+        for _ in range(repeats):
+            start = perf_counter()
+            specialised = exact_length(order, alpha)
+            specialised_times.append(perf_counter() - start)
+
+            start = perf_counter()
+            brute = brute_force_exact_length(order, alpha)
+            brute_times.append(perf_counter() - start)
+        if specialised != brute:
+            raise ValueError(
+                f"Exact-length disagreement for D={D}, alpha={alpha}: "
+                f"specialised={specialised}, validator={brute}"
+            )
+        rows.append(
+            ExactLengthBenchmarkRow(
+                D=D,
+                alpha=alpha,
+                length=specialised,
+                specialised_ms=1000.0 * median(specialised_times),
+                brute_force_ms=1000.0 * median(brute_times),
+            )
+        )
+    return rows

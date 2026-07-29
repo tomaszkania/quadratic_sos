@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Tuple
+from typing import Callable, Tuple
 
 Pair = Tuple[int, int]
 
@@ -222,7 +222,16 @@ class RealQuadraticOrder:
         return (x, y)
 
     def balance_by_pell_unit(self, alpha: Pair) -> Tuple[Pair, Pair]:
-        """Balance a totally positive element by even powers of a norm-one unit.
+        """Balance a totally positive element by a square of the Pell unit.
+
+        The returned representative ``beta`` lies in the half-open interval
+
+        ``sigma_1(u)^(-2) <= sigma_1(beta)/sigma_2(beta) < sigma_1(u)^2``,
+
+        where ``u = self.pell_unit``.  The exponent is located by exponential
+        search followed by an exact binary-greedy refinement, so a displacement
+        of ``k`` unit-square steps takes ``O(log(1 + |k|))`` exact ring
+        operations rather than ``O(|k|)`` successive steps.
 
         Parameters
         ----------
@@ -232,11 +241,9 @@ class RealQuadraticOrder:
         Returns
         -------
         tuple[tuple[int, int], tuple[int, int]]
-            A pair ``(beta, scale)`` such that ``beta = alpha * u^(2k)`` for a
-            suitable integer ``k`` and the Pell unit ``u = self.pell_unit``,
-            while ``scale = u^(-k)``. Consequently, every decomposition
-            ``beta = y_1^2 + ... + y_n^2`` yields
-            ``alpha = (scale*y_1)^2 + ... + (scale*y_n)^2``.
+            A pair ``(beta, scale)`` such that ``alpha = beta * scale**2``.
+            Multiplying the roots of a representation of ``beta`` by ``scale``
+            therefore yields a representation of ``alpha``.
         """
         if not self.is_totally_positive(alpha):
             return alpha, self.one
@@ -246,32 +253,70 @@ class RealQuadraticOrder:
         unit_sq = self.sqr(unit)
         unit_sq_inv = self.sqr(unit_inv)
 
-        beta = alpha
-        k = 0
-
-        while self._ratio_exceeds_square(beta, unit_sq):
-            beta = self.mul(beta, unit_sq_inv)
-            k -= 1
-
-        while self._inverse_ratio_exceeds_square(beta, unit_sq):
-            beta = self.mul(beta, unit_sq)
-            k += 1
-
-        if k >= 0:
-            scale = self.pow(unit_inv, k)
+        if self._ratio_at_least_square(alpha, unit_sq):
+            beta, steps = self._minimal_balance_shift(
+                alpha,
+                unit_sq_inv,
+                lambda value: self._ratio_at_least_square(value, unit_sq),
+            )
+            scale = self.pow(unit, steps)
+        elif self._inverse_ratio_exceeds_square(alpha, unit_sq):
+            beta, steps = self._minimal_balance_shift(
+                alpha,
+                unit_sq,
+                lambda value: self._inverse_ratio_exceeds_square(value, unit_sq),
+            )
+            scale = self.pow(unit_inv, steps)
         else:
-            scale = self.pow(unit, -k)
+            beta = alpha
+            scale = self.one
+
+        if self._ratio_at_least_square(beta, unit_sq) or self._inverse_ratio_exceeds_square(beta, unit_sq):
+            raise RuntimeError("Internal error: balancing did not reach the half-open interval")
         return beta, scale
 
-    def _ratio_exceeds_square(self, beta: Pair, unit_sq: Pair) -> bool:
-        """Return ``True`` when ``sigma_1(beta) / sigma_2(beta)`` is too large."""
+    def _minimal_balance_shift(
+        self,
+        alpha: Pair,
+        step: Pair,
+        violates: Callable[[Pair], bool],
+    ) -> Tuple[Pair, int]:
+        """Apply the smallest positive power of ``step`` leaving a monotone region."""
+        if not violates(alpha):
+            return alpha, 0
+
+        powers = [step]
+        while violates(self.mul(alpha, powers[-1])):
+            powers.append(self.sqr(powers[-1]))
+
+        beta = alpha
+        steps = 0
+        for index in range(len(powers) - 1, -1, -1):
+            trial = self.mul(beta, powers[index])
+            if violates(trial):
+                beta = trial
+                steps += 1 << index
+
+        beta = self.mul(beta, step)
+        steps += 1
+        if violates(beta):
+            raise RuntimeError("Internal error in the balancing exponent search")
+        return beta, steps
+
+    def _ratio_at_least_square(self, beta: Pair, unit_sq: Pair) -> bool:
+        """Return whether ``sigma_1(beta)/sigma_2(beta) >= sigma_1(unit_sq)``."""
         rhs = self.mul(unit_sq, self.conjugate(beta))
-        return not self.sigma1_le(beta, rhs)
+        return self._sigma1_sign(self.sub(beta, rhs)) >= 0
+
+    def _ratio_exceeds_square(self, beta: Pair, unit_sq: Pair) -> bool:
+        """Return whether ``sigma_1(beta)/sigma_2(beta) > sigma_1(unit_sq)``."""
+        rhs = self.mul(unit_sq, self.conjugate(beta))
+        return self._sigma1_sign(self.sub(beta, rhs)) > 0
 
     def _inverse_ratio_exceeds_square(self, beta: Pair, unit_sq: Pair) -> bool:
-        """Return ``True`` when ``sigma_2(beta) / sigma_1(beta)`` is too large."""
+        """Return whether ``sigma_2(beta)/sigma_1(beta) > sigma_1(unit_sq)``."""
         rhs = self.mul(unit_sq, beta)
-        return not self.sigma1_le(self.conjugate(beta), rhs)
+        return self._sigma1_sign(self.sub(self.conjugate(beta), rhs)) > 0
 
     def pythagoras_number(self) -> int:
         """Return the integral Pythagoras number ``P(O_D)``."""

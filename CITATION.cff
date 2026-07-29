@@ -8,13 +8,13 @@ authors:
     email: "tomasz.marcin.kania@gmail.com"
 repository-code: "https://github.com/tomaszkania/quadratic_sos"
 license: "MIT"
-version: "0.2.0"
-date-released: "2026-05-17"
+version: "1.1.0"
+date-released: "2026-07-26"
 preferred-citation:
   type: article
   authors:
     - family-names: "Kania"
       given-names: "Tomasz"
-  title: "Computing Integral Length of Sums of Squares and Pythagoras Elements in Real Quadratic Rings"
+  title: "quadratic_sos: Exact integral sum-of-squares lengths in real quadratic orders"
   year: 2026
   journal: "ACM Transactions on Mathematical Software, submitted"

@@ -1,55 +1,54 @@
-# TOMS software component
+# TOMS Algorithm-paper software component
 
-This repository is the software component accompanying the TOMS submission
-*Computing Integral Length of Sums of Squares and Pythagoras Elements in Real Quadratic Rings*.
-It is intended for evaluation as a documented, complete, and exercisable mathematical-software
-artefact.
+Package: **quadratic_sos 1.1.0**  
+Purpose: exact integral sum-of-squares lengths, minimal decompositions and
+Pythagoras certificates in maximal real quadratic orders.
 
-## Required commands
+The article PDF and software component are supplied as separate submission files. The
+software ZIP produced by `scripts/make_submission_archive.py` contains exactly one
+top-level directory, the source package, a universal wheel, tests, examples,
+reproduction drivers, deterministic validation summaries, documentation, an executed
+notebook, licence and citation metadata, and per-file SHA-256 checksums.
 
-The following commands require no interactive input:
+## Offline core check
 
 ```bash
-python -m pip install -e .[repro]
+python -m pip install --no-index dist/*.whl
+quadratic-sos decompose --D 10 --alpha 18,2 --compact
+```
+
+The JSON result contains a minimal root tuple and `"certified": true`.
+
+## Referee workflow
+
+```bash
+python -m pip install --no-build-isolation -e .[repro]
 python scripts/run_all_checks.py
 ```
 
-A successful smoke test writes `data/run_all_checks_summary.txt` and prints a final `OK` line.
-Quick smoke-test data are written under `data/smoke/` so that the deterministic paper data in
-`data/` are not overwritten.
-
-## Full reproduction commands
+The complete validation and notebook path is:
 
 ```bash
-python scripts/reproduce_tables.py
-python scripts/validation_sweep.py --max-D 41 --trace-bound 24
+python scripts/run_all_checks.py --full --with-notebook
 ```
 
-Timing values in the balancing-ablation script are machine-dependent. Structural counts, exact
-lengths, validation counts, and witness decompositions are deterministic.
+## Independent validation supplied
 
-## Contents
+The full bounded corpus covers all 61 squarefree fields through `D = 101` and records:
 
-- `src/`: installable Python package using only standard-library runtime dependencies.
-- `tests/`: regression tests for arithmetic, representability, exact lengths, decompositions,
-  Pythagoras witnesses, balancing, validation, and table counts.
-- `scripts/run_all_checks.py`: non-interactive smoke-test driver.
-- `scripts/reproduce_tables.py`: deterministic table-data and figure-generation driver.
-- `scripts/validation_sweep.py`: bounded brute-force validation driver.
-- `data/`: deterministic data corresponding to the computational section.
-- `notebooks/`: executed illustration notebook.
-- `paper/`: ACM/TOMS LaTeX source and compiled PDF.
+- 3,900 production-versus-independent exact-length comparisons;
+- 1,866 minimal decompositions verified by direct substitution and minimality checks;
+- 61 theorem-backed Pythagoras certificates;
+- zero discrepancies.
+
+The machine-readable summary is `data/sos_validation_summary.json`.
 
 ## Portability
 
-The core package uses Python arbitrary-precision integers and no external runtime library. The
-optional `repro` extra installs `pytest`, `matplotlib`, `jupyter`, and `nbconvert` for tests,
-figures, and notebook execution. The smoke-test path has been checked in this bundle with
-Python 3.13.
+The core package has no runtime dependency outside the Python standard library and
+uses arbitrary-precision integers. Python 3.10--3.13 is supported. CI is configured
+for Linux, macOS and Windows. Optional reproduction dependencies are confined to
+pytest, Matplotlib, Jupyter and nbconvert. See `docs/PORTABILITY.md`.
 
-## Validation independence
-
-The validation sweep compares the main exact-length routine against a deliberately naive
-coefficient-box search. That validator does not call Peters' representability test, does not use the
-row-wise search engine, and does not use the closed-form Pythagoras-number classification; it tests
-all sums of at most five relevant squares inside the coefficient box.
+Timing values depend on hardware and interpreter state. All mathematical certificates,
+length distributions and validation totals are deterministic.

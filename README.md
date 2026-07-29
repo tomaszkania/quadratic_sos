@@ -14,9 +14,9 @@ constructor accepts only squarefree radicands `D >= 2`.
 
 ## Version
 
-Current repository version: **0.2.0**.
+Current repository version: **1.1.0**.
 
-This version is the TOMS-readiness update. It aligns the manuscript with the ACM primary article
+This version is the strengthened TOMS Algorithm-paper release. It aligns the manuscript with the ACM primary article
 template, separates deterministic paper data from smoke-test output, and strengthens the independent
 brute-force validation path.
 
@@ -49,6 +49,13 @@ For a squarefree integer `D >= 2` and a nonzero element `alpha` of the ring of i
 The functions `exact_length()` and `decomposition()` follow the paper and reject the zero element.
 Non-representability is returned as `None`, corresponding to length infinity in the paper.
 
+
+## Public certificate API
+
+- `verify_decomposition(order, alpha, roots)` checks a returned decomposition by direct substitution.
+- `pythagoras_certificate(order)` returns the classified Pythagoras number, a witness, its computed exact length, and a verification flag.
+- `benchmark_exact_length(cases)` compares the production solver with the independent coefficient-box validator.
+
 ## Quick start
 
 ```python
@@ -66,9 +73,19 @@ print(decomposition(order, order.from_rational(7).pair))
 
 ## Installation
 
+A prebuilt universal wheel is included in `dist/` for offline referee use:
+
+```bash
+python -m pip install --no-index dist/*.whl
+```
+
+For an editable source-tree installation, use:
+
 ```bash
 python -m pip install -e .
 ```
+
+If the build environment is offline, add `--no-build-isolation` to the editable-install command.
 
 For tests, figures, and notebook execution, install the reproducibility extras:
 
@@ -82,7 +99,19 @@ python -m pip install -e .[repro]
 python -m pytest -q
 ```
 
-A successful run currently reports 26 passing tests.
+A successful run currently reports 33 passing tests.
+
+## Command-line interface
+
+The package installs a JSON-oriented command-line tool:
+
+```bash
+quadratic-sos length --D 10 --alpha 18,2 --compact
+quadratic-sos decompose --D 13 --alpha 7,0 --compact
+quadratic-sos pythagoras --D 29 --compact
+```
+
+The `decompose` and `pythagoras` commands report an explicit verification flag.
 
 ## TOMS smoke test
 

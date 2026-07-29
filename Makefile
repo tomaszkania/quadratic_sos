@@ -1,4 +1,4 @@
-.PHONY: install test reproduce validate smoke paper clean
+.PHONY: install test reproduce validate smoke paper submission clean
 
 PAPER = integral_sos_real_quadratic
 
@@ -18,7 +18,14 @@ smoke:
 	python scripts/run_all_checks.py
 
 paper:
-	cd paper && pdflatex -interaction=nonstopmode $(PAPER).tex && (bibtex $(PAPER) || bibtex8 $(PAPER)) && pdflatex -interaction=nonstopmode $(PAPER).tex && pdflatex -interaction=nonstopmode $(PAPER).tex
+	cd paper && pdflatex -interaction=nonstopmode -halt-on-error $(PAPER).tex
+	cd paper && bibtex.original $(PAPER)
+	cd paper && pdflatex -interaction=nonstopmode -halt-on-error $(PAPER).tex
+	cd paper && pdflatex -interaction=nonstopmode -halt-on-error $(PAPER).tex
+	cd paper && pdflatex -interaction=nonstopmode -halt-on-error $(PAPER).tex
+
+submission:
+	python scripts/make_submission_archive.py
 
 clean:
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +

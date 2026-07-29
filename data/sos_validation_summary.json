@@ -1,0 +1,9 @@
+{
+  "decompositions_checked": 1866,
+  "elements_compared": 3900,
+  "fields": 61,
+  "max_D": 101,
+  "mismatches": 0,
+  "pythagoras_witnesses": 61,
+  "trace_bound": 32
+}

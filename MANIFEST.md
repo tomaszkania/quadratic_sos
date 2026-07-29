@@ -1,8 +1,11 @@
 # Manifest
 
+Source-tree contents for `quadratic_sos` 1.1.0. Generated submission archives and transient build files are omitted.
+
+- `.github/workflows/ci.yml`
 - `.gitignore`
+- `CALGO_README.txt`
 - `CITATION.cff`
-- `COMMIT_MESSAGE.md`
 - `LICENSE`
 - `MANIFEST.md`
 - `Makefile`
@@ -14,10 +17,19 @@
 - `data/sos_D10_distribution.txt`
 - `data/sos_balancing_ablation.tsv`
 - `data/sos_cross_field.tsv`
+- `data/sos_exact_length_baseline.tsv`
+- `data/sos_validation_summary.json`
 - `data/sos_validation_summary.tsv`
+- `dist/quadratic_sos-1.1.0-py3-none-any.whl`
+- `docs/API.md`
+- `docs/PORTABILITY.md`
+- `examples/quickstart.py`
 - `notebooks/paper_illustrations.ipynb`
 - `paper/figures/sos_balancing_rows.pdf`
 - `paper/figures/sos_balancing_rows.png`
+- `paper/figures/sos_exact_length_baseline.pdf`
+- `paper/figures/sos_exact_length_baseline.png`
+- `paper/integral_sos_real_quadratic.bbl`
 - `paper/integral_sos_real_quadratic.pdf`
 - `paper/integral_sos_real_quadratic.tex`
 - `paper/references.bib`
@@ -25,12 +37,16 @@
 - `requirements.txt`
 - `scripts/balancing_ablation.py`
 - `scripts/cross_field_distributions.py`
+- `scripts/full_validation.py`
+- `scripts/make_submission_archive.py`
 - `scripts/optional_cas_baselines.py`
 - `scripts/real_quadratic_sos_table.py`
 - `scripts/reproduce_tables.py`
 - `scripts/run_all_checks.py`
 - `scripts/validation_sweep.py`
 - `src/quadratic_sos/__init__.py`
+- `src/quadratic_sos/__main__.py`
+- `src/quadratic_sos/cli.py`
 - `src/quadratic_sos/enumeration.py`
 - `src/quadratic_sos/experiments.py`
 - `src/quadratic_sos/length.py`

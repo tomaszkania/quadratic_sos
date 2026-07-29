@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quadratic-sos"
-version = "0.2.0"
+version = "1.1.0"
 description = "Exact integral lengths of sums of squares in real quadratic rings"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -51,3 +51,6 @@ quadratic_sos = ["py.typed"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+
+[project.scripts]
+quadratic-sos = "quadratic_sos.cli:main"

@@ -12,7 +12,7 @@
 ## Software component
 
 - [x] Installable Python package in `src/` with `pyproject.toml` metadata.
-- [x] Version updated to `0.2.0` in `pyproject.toml`, `CITATION.cff`, and `quadratic_sos.__version__`.
+- [x] Version updated to `1.1.0` in `pyproject.toml`, `CITATION.cff`, and `quadratic_sos.__version__`.
 - [x] MIT licence and citation metadata supplied.
 - [x] No runtime dependency outside the Python standard library for the core routines.
 - [x] Non-interactive smoke-test driver: `python scripts/run_all_checks.py`.

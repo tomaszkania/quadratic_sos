@@ -227,3 +227,107 @@ if __name__ == "__main__":
         except Exception as exc:  # pragma: no cover - manual test runner
             print(f"  ✗ {function.__name__}: {exc}")
     print(f"\n{passed}/{len(test_functions)} tests passed.")
+
+
+def test_certificate_api_and_cli(capsys) -> None:
+    """The certificate API and JSON CLI return independently verified witnesses."""
+    from quadratic_sos import pythagoras_certificate, verify_decomposition
+    from quadratic_sos.cli import main
+
+    order = RealQuadraticOrder(13)
+    certificate = pythagoras_certificate(order)
+    assert certificate.number == certificate.computed_length == 5
+    assert certificate.verified
+
+    alpha = (7, 0)
+    roots = decomposition(order, alpha)
+    assert roots is not None
+    assert verify_decomposition(order, alpha, roots)
+
+    status = main(["decompose", "--D", "13", "--alpha", "7,0", "--compact"])
+    assert status == 0
+    output = capsys.readouterr().out
+    assert '"certified": true' in output
+
+
+def test_pythagoras_witness_formulas_on_broader_sample() -> None:
+    """The theorem-backed witness formulas verify across many squarefree fields."""
+    from quadratic_sos import pythagoras_certificate
+
+    for radicand in [2, 3, 5, 6, 7, 10, 11, 13, 17, 21, 29, 37, 53, 101, 149]:
+        certificate = pythagoras_certificate(RealQuadraticOrder(radicand))
+        assert certificate.verified
+        assert certificate.computed_length == certificate.number
+
+
+def test_verify_decomposition_detects_bad_witness() -> None:
+    """The certificate checker rejects an incorrect root list."""
+    from quadratic_sos import verify_decomposition
+
+    order = RealQuadraticOrder(10)
+    assert verify_decomposition(order, (2, 0), [(1, 0), (1, 0)])
+    assert not verify_decomposition(order, (2, 0), [(1, 0)])
+
+
+def _brute_force_totally_positive_targets(
+    order: RealQuadraticOrder,
+    trace_bound: int,
+) -> list[tuple[int, int]]:
+    """Return bounded totally positive elements by an independent box scan."""
+    radius = 3 * max(trace_bound, 1)
+    values: list[tuple[int, int]] = []
+    for a in range(-radius, radius + 1):
+        for b in range(-radius, radius + 1):
+            alpha = (a, b)
+            if order.trace(alpha) <= trace_bound and order.is_totally_positive(alpha):
+                values.append(alpha)
+    values.sort(key=lambda alpha: (order.trace(alpha), alpha[0], alpha[1]))
+    return values
+
+
+def test_totally_positive_target_enumeration_exact() -> None:
+    """The formula-based target enumerator agrees with an independent box scan."""
+    from quadratic_sos.tables import enumerate_totally_positive
+
+    for D in (2, 3, 5, 6, 10, 13, 21):
+        order = RealQuadraticOrder(D)
+        for trace_bound in (0, 1, 8, 16):
+            exact = enumerate_totally_positive(order, trace_bound)
+            brute = _brute_force_totally_positive_targets(order, trace_bound)
+            assert exact == brute
+
+
+def test_exact_length_benchmark_agrees_and_reports_nonnegative_times() -> None:
+    """The benchmark wrapper agrees with its independent validator."""
+    from quadratic_sos import benchmark_exact_length
+
+    rows = benchmark_exact_length(
+        [(5, (3, 1)), (10, (18, 2)), (10, (3, 1)), (13, (10, 4))],
+        repeats=1,
+    )
+    assert [row.length for row in rows] == [3, 5, None, 5]
+    assert all(row.specialised_ms >= 0.0 and row.brute_force_ms >= 0.0 for row in rows)
+
+
+def test_balancing_uses_half_open_fundamental_interval() -> None:
+    """The exact upper boundary is moved to the included lower boundary."""
+    for D in (2, 5, 10, 13):
+        order = RealQuadraticOrder(D)
+        unit = order.pell_unit
+        beta, scale = order.balance_by_pell_unit(unit)
+        assert beta == order.conjugate(unit)
+        assert scale == unit
+        assert order.mul(beta, order.sqr(scale)) == unit
+
+
+def test_balancing_large_pell_orbit_is_exact() -> None:
+    """Logarithmic exponent search balances a large Pell orbit exactly."""
+    for D in (5, 10, 13):
+        order = RealQuadraticOrder(D)
+        unit = order.pell_unit
+        exponent = 128
+        alpha = order.pow(order.sqr(unit), exponent)
+        beta, scale = order.balance_by_pell_unit(alpha)
+        assert beta == order.one
+        assert scale == order.pow(unit, exponent)
+        assert order.mul(beta, order.sqr(scale)) == alpha

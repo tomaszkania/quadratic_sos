@@ -60,51 +60,37 @@
 \SetKwInOut{Input}{Input}
 \SetKwInOut{Output}{Output}
 
-\title[Integral sums of squares in real quadratic rings]{Computing Integral Length of Sums of Squares and Pythagoras Elements in Real Quadratic Rings}
+\title[\texttt{quadratic\_sos}: exact integral sum-of-squares lengths]{\texttt{quadratic\_sos}: Exact integral sum-of-squares lengths in real quadratic orders}
 
 \author{Tomasz Kania}
 \authornote{Supported by IM CAS (RVO 67985840).}
 \affiliation{%
-  \institution{Institute of Mathematics, Czech Academy of Sciences}
-  \city{Prague}
+  \institution{Institute of Mathematics, Czech Academy of Sciences, \v{Z}itn\'a 25, 115 67 Prague 1}
+  \city{Prague 1}
   \country{Czech Republic}}
 \affiliation{%
-  \institution{Institute of Mathematics, Jagiellonian University}
+  \institution{Institute of Mathematics, Jagiellonian University, \L ojasiewicza 6, 30-348 Krak\'ow}
   \city{Krak\'ow}
   \country{Poland}}
 \email{tomasz.marcin.kania@gmail.com}
+\authorsaddresses{Tomasz Kania, Institute of Mathematics, Czech Academy of Sciences, \v{Z}itn\'a 25, 115 67 Prague 1, Czech Republic; Institute of Mathematics, Jagiellonian University, \L ojasiewicza 6, 30-348 Krak\'ow, Poland; \href{mailto:tomasz.marcin.kania@gmail.com}{tomasz.marcin.kania@gmail.com}}
 
 \begin{document}
 
 \begin{abstract}
-Let $D \ge 2$ be squarefree and let $\OD$ be the ring of integers of the real quadratic
-field $K_D = \Q(\sqrt{D})$. For nonzero $\alpha \in \OD$ we study the \emph{integral
-length}
-\[
-\len_D(\alpha) = \min\bigl\{n \in \mathbb{N} : \alpha = x_1^2 + \cdots + x_n^2,\ x_i \in \OD\bigr\},
-\]
-with the convention $\len_D(\alpha)=\infty$ if no such representation exists. We give an
-explicit algorithm computing the exact value
-$\len_D(\alpha) \in \{1,2,3,4,5,\infty\}$ for every input element.
-
-The arithmetic input is classical: Peters' criterion decides whether an element of $\OD$ is a
-sum of squares at all, and the Pythagoras number of $\OD$ is known to be at most $5$.
-Our contribution is algorithmic. First, we rewrite Peters' criterion as a nearest-integer test,
-so representability is decided by a constant number of arithmetic operations in the unit-cost
-model. Second, we prove that every square occurring in any representation of $\alpha$ lies in an
-explicit finite search region in the Minkowski embedding. The corrected search bounds are
-formulated uniformly in terms of
-$\Delta_D = |\wD - \wDp|$, which equals $\sqrt{D}$ when $D \equiv 1 \pmod 4$ and
-$2\sqrt{D}$ when $D \equiv 2,3 \pmod 4$. We then replace the idealised irrational row bounds by an
-exact integer search: each row is first enclosed by a trace inequality and then recovered by
-directed binary search using exact sign tests only. This yields a meet-in-the-middle algorithm for
-the exact length without floating-point arithmetic.
-
-We also revisit the integral Pythagoras number and integral Pythagoras elements. Using the
-classical classification of Pythagoras numbers of real quadratic orders, together with the exact
-length algorithm developed here, we obtain an explicit procedure returning both $P(\OD)$ and an
-element $a_D \in \OD$ with $\len_D(a_D)=P(\OD)$. Finally, we add a complexity discussion,
-an exact unit-square balancing step, and a computational study including a balancing ablation on Pell orbits, cross-field exact-length distributions, and a bounded-trace brute-force validation sweep.
+\texttt{quadratic\_sos} is a typed, dependency-free Python package for exact integral
+sum-of-squares lengths in maximal real quadratic orders. For a squarefree radicand and a non-zero
+algebraic integer, the public API decides representability, computes the exact length in
+$\{1,2,3,4,5,\infty\}$, returns a minimal decomposition when one exists, and independently verifies
+the certificate. It also returns the integral Pythagoras number and a certified Pythagoras element.
+The software specialises the finite sumset paradigm of Kr\'asensk\'y--Ra\v ska--Sgallov\'a to the
+real-quadratic case: Peters' criterion is reduced to an exact nearest-integer test, admissible squares
+are enumerated by trace-row enclosures and directed exact comparisons, and skew Pell orbits are
+normalised by logarithmic exact exponent search. We prove correctness and arithmetic-step bounds for
+the implemented case split and constructive recovery. The versioned software component includes a
+CLI, tests, independent coefficient-box validation, deterministic reproduction drivers, plots, and
+an executed notebook. A full bounded sweep over 61 fields compared 3,900 elements, verified 1,866
+minimal decompositions and 61 Pythagoras certificates, and found no discrepancy.
 \end{abstract}
 
 
@@ -152,133 +138,94 @@ an exact unit-square balancing step, and a computational study including a balan
 
 \section{Introduction}
 
-Let $R$ be a commutative ring. Determining whether a given element of $R$ is a sum of
-squares, and if so how many squares are necessary, is one of the oldest representation problems in
-arithmetic. Over global fields there are now explicit algorithms based on local--global principles
-and computable local invariants. Darkey-Mensah and Rothkegel computed lengths and Pythagoras
-elements over arbitrary global fields \cite{DMR}; Darkey-Mensah adapted the quadratic-form
-toolkit to global function fields of odd characteristic \cite{DMGF}; Koprowski later gave an
-explicit algorithm producing a decomposition of minimal length over every global field \cite{Kop}.
-Recent companion work treats isotropic vectors over global fields and the computation of dyadic
-local square-class groups \cite{KopIso,KopDyadic}. Outside the global-field line, Kowalczyk and
-Miska studied Waring numbers of henselian rings \cite{KMHenselian}, and Kowalczyk analysed sums
-of squares on rational surfaces \cite{KowSurf}. In the integral setting, however, local--global
-principles fail in small rank, and the algorithmic problem changes substantially.
-
-Real quadratic rings form the first natural test case where the arithmetic is both rich and still
-tractable. Let
+This paper presents \texttt{quadratic\_sos}, a self-contained exact-arithmetic package for the
+\emph{element-wise} integral sum-of-squares problem in maximal real quadratic orders. For
 \[
-K_D = \Q(\sqrt{D}), \qquad \OD = \OO_{K_D},
+K_D=\Q(\sqrt D),\qquad \OD=\OO_{K_D},\qquad D\ge2\text{ squarefree},
 \]
-with $D \ge 2$ squarefree. For $0 \neq \alpha \in \OD$ we define
+and $0\ne\alpha\in\OD$, the software computes
 \[
-\len_D(\alpha) = \min\bigl\{n \in \mathbb{N} : \alpha = x_1^2 + \cdots + x_n^2,\ x_i \in \OD\bigr\},
+\len_D(\alpha)=\min\{n:\alpha=x_1^2+\cdots+x_n^2,\ x_i\in\OD\},
 \]
-and set $\len_D(\alpha)=\infty$ if no such representation exists. Our aim is the
-\emph{element-wise exact-length problem}:
-\begin{quote}
-Given $D$ and a specific element $\alpha \in \OD$, compute the exact value of
-$\len_D(\alpha)$.
-\end{quote}
+with value $\infty$ when no representation exists. The principal routines return not only the exact
+length but also an explicit minimal root tuple, together with a certificate checker independent of
+the search path. A second API returns the known integral Pythagoras number of $\OD$ and verifies a
+maximal-length witness.
 
-Several structural results already exist in the literature. Peters characterised those elements of
-real quadratic orders that are sums of squares and proved an upper bound of $5$ for the
-corresponding Pythagoras number \cite{PetersActa,PetersCrelle}. For maximal real quadratic
-orders, the exact values of the Pythagoras number are compiled in modern form by Kr\'asensk\'y,
-Ra\v ska and Sgallov\'a \cite[Theorem~3.1]{KRS}; the family-wise problem of deciding when all
-elements of $m\OD^+$ are sums of squares was studied by Kala and Yatsyna and then algorithmised
-by Ra\v ska \cite{KY,Raska}. These papers are structural rather than element-wise algorithmic.
+Algorithms for lengths and sums of squares over global fields are well developed. Darkey-Mensah and
+Rothkegel computed lengths and Pythagoras elements over global fields \cite{DMR}; Koprowski gave an
+explicit minimal-decomposition algorithm \cite{Kop}, followed by related algorithms for isotropic
+vectors and dyadic square classes \cite{KopIso,KopDyadic}. The integral problem is different because
+the representing roots must remain in the order. Peters supplied the decisive real-quadratic
+representability criteria and the five-square bound \cite{PetersActa,PetersCrelle}. Most importantly
+for the present software, Kr\'asensk\'y, Ra\v ska and Sgallov\'a already described in
+\cite[Section~4.2]{KRS} a general finite algorithm for the length of a totally positive element in an
+order of a number field: enumerate the finitely many admissible square summands and solve the
+resulting bounded sumset problem, with meet-in-the-middle as an available acceleration. Their paper
+also records the real-quadratic Pythagoras classification used here. Thus the novelty of this work is
+\emph{not} the existence of a finite element-wise algorithm.
 
-The novelty of the present paper is algorithmic rather than structural. We do not claim new
-arithmetic input; instead, we isolate a problem that had not previously been written down as an
-explicit algorithm in the integral real-quadratic setting and solve it in a form suitable both for
-proof and for exact implementation. More precisely, the present paper contributes:
+The contribution is a rigorous specialisation, implementation, and evaluation of that paradigm for
+maximal real quadratic orders. The degree-$2$ arithmetic permits several improvements that are
+useful both mathematically and in software. Peters' representability criterion becomes a constant-
+step nearest-integer parity test. The admissible-square region can be searched row by row using a
+trace enclosure followed by directed exact embedding comparisons, with no floating-point boundary
+decisions. Exact length is then obtained from a small case split involving the square set and its
+pair-sum set, while constructive predecessor data recover a minimal decomposition. Finally, a
+positive norm-one Pell unit supplies an exact half-open normal form; the implementation locates the
+balancing exponent by exponential search and binary-greedy refinement rather than by walking along
+the orbit one unit square at a time.
+
+The main contributions are as follows.
 \begin{enumerate}[label=\textup{(N\arabic*)},itemsep=0.25em]
-\item the first explicit \emph{element-wise exact-length algorithm} for maximal real quadratic
-orders, distinguishing the values $1,2,3,4,5,\infty$ for a given input element of $\OD$;
-\item a constant-cost reformulation of Peters' representability criterion as a nearest-integer
-parity test in the unit-cost model;
-\item an exact admissible-parallelogram search procedure that can be implemented with integer
-arithmetic only, via row-wise binary search in the Minkowski embedding rather than floating-point
-root bounds;
-\item a unit-square balancing step that reduces skewed inputs to the norm-sized regime before the
-finite search begins.
-\end{enumerate}
-The canonical search algorithm stated in the paper is the same exact trace-enclosure plus
-sign/bisection routine used in the companion repository; there is no separate floating-point or
-idealised implementation layer hidden behind the analysis.
-Compared with the field algorithms in
-\cite{DMR,DMGF,Kop,KopIso,KopDyadic}, the present problem is integral rather than field-valued: the
-input lies in the order $\OD$ itself, the target is an integral decomposition, and the method no
-longer proceeds through a local--global principle or local square-class computations. Compared
-with \cite{KMHenselian,KowSurf}, the present paper is not about Waring numbers of henselian local
-rings or Pythagoras numbers of geometric rings, but about the exact minimal number of squares for
-a \emph{given element} of a fixed arithmetic order. In this sense the contribution is best viewed
-as a first explicit element-wise exact-length algorithm for maximal real quadratic orders. The key
-point is to separate two tasks.
-
-\noindent\textbf{Representability.}
-Since every sum of squares in $\OD$ is a sum of at most five squares, Peters' five-square
-criterion decides whether $\alpha$ is representable at all.
-We rewrite that criterion as a nearest-integer test; this produces a decision procedure using a
-constant number of arithmetic operations in the unit-cost model.
-
-\noindent\textbf{Exact length.}
-Once representability is known, every summand in any representation of $\alpha$ is bounded in
-both real embeddings by $\sqrt{\sig_i(\alpha)}$. This gives a finite search region in the
-Minkowski embedding. After enumerating the corresponding finite set of relevant squares, the cases
-$\len_D(\alpha)=1,2,3,4$ are decided by set-membership tests, and the remaining representable
-case is necessarily $5$.
-
-The arithmetic ingredients are classical; the new part is their algorithmic packaging. In
-particular, this paper provides:
-\begin{enumerate}[label=\textup{(\roman*)},itemsep=0.25em]
-\item a representability test requiring only a constant number of arithmetic operations in the
-unit-cost model;
-\item an exact finite-search algorithm for
-$\len_D(\alpha) \in \{1,2,3,4,5,\infty\}$;
-\item a corrected formulation of the search bounds, using
-$\Delta_D = |\wD-\wDp|$ rather than the incomplete expression $\sqrt{D}$;
-\item a complexity discussion strengthened by exact unit-square balancing;
-\item an explicit algorithm computing $P(\OD)$ and an integral Pythagoras element.
+\item We derive an exact nearest-integer implementation of Peters' criterion and prove that it uses a
+constant number of ring and integer operations in the arithmetic-step model.
+\item We give target-aware trace-row enumeration of the admissible squares, prove that the integer
+implementation agrees with the Minkowski region, and analyse the search in terms of the actual row
+sizes and distinct square values.
+\item We implement and prove a constructive exact-length algorithm distinguishing
+$1,2,3,4,5,\infty$, together with certificate verification and a theorem-backed API for Pythagoras
+numbers and Pythagoras elements.
+\item We replace iterative Pell-orbit balancing by an exact logarithmic exponent search and separate
+its preprocessing cost from the finite search-and-decision phase.
+\item We provide a versioned TOMS Algorithm-paper software component with a command-line interface,
+typed API, regression and edge-case tests, an independent coefficient-box validator, full
+reproduction drivers, deterministic structural outputs, benchmark plots, and an executed notebook.
 \end{enumerate}
 
-The computational section strengthens this algorithmic viewpoint with three reproducible
-experiments: a balancing ablation along Pell orbits, cross-field length distributions for several
-representative orders, and a bounded-trace brute-force validation sweep.
-A reference implementation, regression tests, and the supplementary scripts used for the
-computational examples are available at
-\url{https://github.com/tomaszkania/quadratic_sos}. The repository mirrors the exact-arithmetic
-architecture proved in the paper: search regions are enumerated by integer arithmetic only, the
-public constructor rejects non-squarefree radicands $D$, and the exact-length interface follows the
-paper in treating only nonzero inputs. The same balanced search engine is used both by the package
-and by the table-generation script.
+The package is deliberately written in pure Python. This makes it an inspectable executable
+specification and permits direct use in Python and SageMath-style workflows; compiled arithmetic or
+specialised lattice backends can be substituted later without changing the mathematical contracts.
+The core has no third-party runtime dependency and uses arbitrary-precision integers throughout.
+The related repository \texttt{quadratic\_diagonal} \cite{KaniaQDiag} treats general fixed diagonal
+coefficient lists by weighted trace-form enumeration and batched bounded search. We cite it as
+related software, not as an unpublished companion article.
 
 \subsection*{Software availability and reproducibility}
-The submitted software component contains the installable Python package, regression tests,
-non-interactive smoke-test drivers, deterministic data-generation scripts, validation scripts, and
-an executed notebook. The core package has no runtime dependency outside the Python standard
-library. The referee-facing command
-\path{python scripts/run_all_checks.py} regenerates quick smoke-test data, runs the regression
-suite, and performs a bounded brute-force validation sweep. Full reproduction of the deterministic
-computational data is provided by \path{python scripts/reproduce_tables.py}. Timing values in
-the balancing ablation are reported only as machine-dependent diagnostics; the structural search
-counts and exact lengths are deterministic.
 
-The broader context comes from universal quadratic forms and quadratic Waring invariants over
-totally real fields. The present problem is equivalent to deciding representability of a specific
-algebraic integer by the diagonal form $\langle 1,\dots,1\rangle$ of small rank, and therefore sits
-naturally inside the recent arithmetic of universal forms and indecomposables
-\cite{KalaSurvey,KYWaring}.
+Version~1.1.0 is available at
+\url{https://github.com/tomaszkania/quadratic_sos}. The TOMS software component contains one
+installable source tree with a machine-readable manual, CLI examples, tests, deterministic data,
+expected-output summaries, and SHA-256 checksums. The non-interactive referee command is
+\path{python scripts/run_all_checks.py}; the full path
+\path{python scripts/run_all_checks.py --full --with-notebook} additionally executes the larger
+validation corpus and notebook. The script \path{scripts/reproduce_tables.py} regenerates the data
+and figures used below. Mathematical outputs are deterministic; wall-clock measurements are
+reported separately as machine-dependent diagnostics.
 
-The paper is organised as follows. Section~\ref{sec:prelim} fixes notation and recalls the
-classical results of Peters and the quadratic Pythagoras classification. In
-Section~\ref{sec:representability} we derive the constant-cost representability test.
-Section~\ref{sec:search} constructs the finite search set and proves correctness of the exact
-length algorithm. Section~\ref{sec:complexity} discusses explicit search-set bounds,
-unit-square balancing and reconstruction of minimal decompositions. Section~\ref{sec:pythagoras}
-computes $P(\OD)$ and produces a Pythagoras element. Section~\ref{sec:examples} contains an
-end-to-end worked example together with a computational study: a local table over $\OO_{10}$, a balancing ablation on Pell orbits, cross-field distributions, and a bounded-trace validation sweep.
+The broader arithmetic context includes universal quadratic forms, indecomposable totally positive
+elements, and quadratic Waring problems over totally real fields \cite{KalaSurvey,KYWaring}. The
+family-wise question of when all elements of $m\OD^+$ are sums of squares was studied by Kala and
+Yatsyna and algorithmised by Ra\v ska \cite{KY,Raska}; it is distinct from the element-wise exact-
+length task addressed by the package.
+
+The paper is organised as follows. Section~\ref{sec:prelim} fixes notation and recalls the classical
+input. Section~\ref{sec:representability} gives the exact representability test.
+Section~\ref{sec:search} proves the finite search and exact-length algorithm.
+Section~\ref{sec:complexity} analyses balancing, search, pair sums, and constructive recovery.
+Section~\ref{sec:pythagoras} certifies Pythagoras numbers and witnesses.
+Section~\ref{sec:software} documents the public API and verification design, and
+Section~\ref{sec:examples} reports the worked examples and computational evaluation.
 
 \section{Preliminaries and classical input}\label{sec:prelim}
 
@@ -983,6 +930,15 @@ We first state the cost of the search-and-decision phase after balancing, then d
 bounds for the size of the resulting finite square set, and finally explain how to recover an actual minimal
 decomposition.
 
+\begin{remark}[Complexity model]
+The bounds below count exact ring operations, integer comparisons, exact integer-square-root calls,
+and expected-amortised hash-table operations. They are arithmetic-step, and in several places
+pseudo-polynomial, bounds. They do not assert polynomial time in the binary encoding of
+$\Tr(\alpha)$ or $\Norm(\alpha)$. For fixed $D$, all coordinates manipulated by the algorithms have
+polynomially bounded bit length in the coordinates of the input and the balancing scale; standard
+big-integer costs can therefore be composed with the stated operation counts.
+\end{remark}
+
 \begin{theorem}\label{thm:complexityM}
 Let $\alpha\in\OD$ be representable and let $\beta=u^{2k}\alpha$ be the balanced unit-square
 multiple supplied to the search-and-decision phase of Algorithm~\ref{alg:length}. Put
@@ -1024,9 +980,10 @@ $T_2(\beta)$ need not be constructed, so the expected running time improves to
 O\!\bigl(N_B(\beta)+\Sigma_{\mathrm{row}}(\beta)+M(\beta)\bigr).
 \]
 The representability test of Algorithm~\ref{alg:representable} contributes only a constant number
-of arithmetic operations in the unit-cost model. In the present implementation, the balancing step
-itself is carried out iteratively and contributes an additional $O(|k|)$ exact unit multiplications
-and ratio comparisons, where $\beta=u^{2k}\alpha$.
+of arithmetic operations in the unit-cost model. If the balanced representative is
+$\beta=u^{2k}\alpha$, the implementation finds $|k|$ by exponential search followed by a
+descending binary-greedy refinement. Balancing therefore uses $O(\log(1+|k|))$ exact ring
+multiplications and embedding comparisons, including binary exponentiation for the returned scale.
 \end{theorem}
 
 \begin{proof}
@@ -1107,7 +1064,7 @@ $\Norm(\epsD)=\pm 1$.
 For the complexity statements it is natural to use a fundamental unit, since this gives the
 smallest balancing constant. For the implementation, however, any fixed totally positive unit
 $u>1$ suffices: replacing $\epsD$ by $u$ leaves the length invariant and yields the same balancing
-mechanism, with constants depending on $u$. The companion repository uses a positive norm-one Pell
+mechanism, with constants depending on $u$. The implementation uses a positive norm-one Pell
 unit obtained from the continued fraction of $\sqrt D$, which keeps the balancing step exact while
 avoiding floating-point logarithms.
 \end{remark}
@@ -1132,8 +1089,9 @@ Algorithm~\ref{alg:length} runs in expected time
 \[
 O_D\!\left(\frac{\Norm(\alpha)}{\Delta_D^2}\right)=O_D\!\left(\frac{\Norm(\alpha)}{D}\right)
 \]
-in the unit-cost model. The current implementation reaches $\beta$ by iterative Pell-unit
-balancing and therefore adds $O(|k|)$ exact preprocessing steps, where $\beta=\epsD^{2k}\alpha$.
+in the unit-cost model. The implementation reaches $\beta$ by logarithmic exact exponent search and therefore adds
+$O(\log(1+|k|))$ ring multiplications and embedding comparisons, where
+$\beta=\epsD^{2k}\alpha$.
 \end{corollary}
 
 \begin{proof}
@@ -1328,6 +1286,93 @@ Pythagoras classification by their order-theoretic analogues; the finite-search 
 Sections~\ref{sec:search} and \ref{sec:complexity} would remain essentially unchanged.
 \end{remark}
 
+\section{Software design, public API, and verification}\label{sec:software}
+
+The package represents an element of $\OD$ by its integer coefficient pair in the integral basis
+$\{1,\omega_D\}$. The stable API is summarised in Table~\ref{tab:sos-api}. Each constructive routine
+has a corresponding verifier that recomputes the asserted identity directly in the order.
+\begin{table}[tbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+API entry point & Contract \\
+\midrule
+\texttt{RealQuadraticOrder} & validates squarefreeness and supplies exact order arithmetic, trace, norm, conjugation, and embedding comparisons; \\
+\texttt{is\_representable} & evaluates the exact nearest-integer form of Peters' criterion; \\
+\texttt{exact\_length} & returns $1,2,3,4,5$, or \texttt{None} for non-representability; \\
+\texttt{decomposition} & returns an explicit minimal root list, or \texttt{None}; \\
+\texttt{verify\_decomposition} & checks a returned root list by direct squaring and summation; \\
+\texttt{pythagoras\_certificate} & returns $P(\OD)$, a candidate element, its computed exact length, and a verification flag. \\
+\bottomrule
+\end{tabularx}
+\caption{Principal public API of \texttt{quadratic\_sos} 1.1.0.}
+\label{tab:sos-api}
+\end{table}
+
+The production and validation paths deliberately do not share their decisive search machinery. The
+production solver uses Peters' criterion, exact trace-row enumeration, balancing, and the closed-form
+Pythagoras classification. The independent validator scans a coefficient box, forms bounded square
+sumsets without calling the row engine or Peters' test, and does not use the classification to decide
+lengths. Every production decomposition is then checked by direct substitution. The full supplied
+validation run covers all squarefree $D\le101$ and all non-zero totally positive targets of trace at
+most $32$; its deterministic totals are shown in Table~\ref{tab:sos-validation-full}.
+\begin{table}[tbp]
+\centering
+\small
+\begin{tabular}{rrrrr}
+\toprule
+Fields & targets & decompositions & Pythagoras certificates & discrepancies \\
+\midrule
+61 & 3900 & 1866 & 61 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Full independent validation corpus shipped with version~1.1.0.}
+\label{tab:sos-validation-full}
+\end{table}
+
+The core routines use only the Python standard library and exact integers. Continuous integration is
+configured for Python 3.10 and 3.13 on Linux, macOS, and Windows, together with all supported Python
+versions on Linux. Optional dependencies are confined to tests, plots, and notebook execution. The
+software archive includes a concise CALGO manual, complete command examples, checksums, and a
+non-interactive smoke driver. A pure-Python implementation was chosen for auditability and ease of
+reuse; a compiled implementation could reduce absolute timings without changing the algorithms or
+certificate contracts.
+
+\subsection*{Exact-length baseline}
+
+To evaluate the complete element-wise task, the reproduction driver compares
+\texttt{exact\_length} with the independent coefficient-box validator on representative finite and
+non-representable inputs. The structural columns are deterministic; times are medians and depend on
+the machine.
+\begin{table}[tbp]
+\centering
+\small
+\begin{tabular}{ccrrrrr}
+\toprule
+$D$ & $\alpha$ & length & $|S|$ & pair sums & specialised ms & box ms \\
+\midrule
+5 & $(3,1)$ & 3 & 3 & 6 & 0.020 & 0.135 \\
+6 & $(10,2)$ & 4 & 4 & 10 & 0.028 & 0.853 \\
+10 & $(18,2)$ & 5 & 6 & 20 & 0.034 & 2.534 \\
+13 & $(10,4)$ & 5 & 6 & 21 & 0.037 & 1.223 \\
+21 & $(12,1)$ & 5 & 7 & 28 & 0.035 & 1.299 \\
+29 & $(14,1)$ & 5 & 6 & 21 & 0.035 & 1.722 \\
+\bottomrule
+\end{tabular}
+\caption{Representative specialised-versus-independent exact-length comparisons. The reproduction
+script regenerates the machine-dependent timing columns and asserts agreement before reporting a row.}
+\label{tab:sos-baseline}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.76\textwidth]{sos_exact_length_baseline.pdf}
+\Description{Log-scale grouped bar chart comparing the specialised exact-length solver with the independent coefficient-box validator on six real-quadratic examples.}
+\caption{End-to-end exact-length timings corresponding to Table~\ref{tab:sos-baseline}.}
+\label{fig:sos-baseline}
+\end{figure}
+
 \section{Worked example and computational data}\label{sec:examples}
 
 This section gives an end-to-end execution of the algorithm and a small table of computations over
@@ -1500,8 +1545,8 @@ still sees $|B|=11$ admissible roots and $|S|=6$ distinct squares. What grows is
 of wasted row scanning in the unbalanced coordinates. In particular, the balancing step is not a
 cosmetic optimisation; it is what keeps the search phase in the norm-sized regime predicted by
 Corollary~\ref{cor:balanced}. The timings in Table~\ref{tab:ablation} measure only the search-set
-construction from Algorithm~\ref{alg:squares}; the current implementation still spends $O(|k|)$
-exact preprocessing steps to reach the balanced representative $u^{2k}\alpha$.
+construction from Algorithm~\ref{alg:squares}; the implementation locates the balancing exponent in $O(\log(1+|k|))$ exact orbit operations;
+this preprocessing is not included in the search-only timings displayed in the table.
 
 \begin{figure}[H]
 \centering
@@ -1549,7 +1594,8 @@ Finally, we compared the package output against a separate brute-force coefficie
 It scans a naive coefficient box, does \emph{not} use the exact row-search engine, Peters'
 criterion, or the closed-form Pythagoras classification, and reuses only the exact coefficient
 arithmetic and embedding-comparison primitives from the ring layer.
-The sweep covered every squarefree $D\le 41$ and every nonzero totally positive element of trace at most $24$.
+The compact table below records the paper-data sweep through $D\le41$ and trace $24$; the larger
+software-component sweep is reported in Table~\ref{tab:sos-validation-full}.
 
 \begin{table}[tbp]
 \centering
@@ -1561,7 +1607,7 @@ Fields checked & Trace bound & Elements compared & Mismatches \\
 $26$ & $24$ & $1358$ & $0$ \\
 \bottomrule
 \end{tabular}
-\caption{Bounded-trace validation against a separate brute-force coefficient-box implementation.}
+\caption{Compact bounded-trace validation subset against the independent coefficient-box implementation.}
 \label{tab:validation}
 \end{table}
 
@@ -1572,7 +1618,7 @@ closed-form Pythagoras classification. The sweep concerns lengths only; construc
 are checked separately in the bundled test suite.
 
 \begin{remark}[Implementation]
-The companion Python package \texttt{quadratic\_sos}, available at
+The Python package \texttt{quadratic\_sos}, available at
 \url{https://github.com/tomaszkania/quadratic_sos}, follows the exact-arithmetic philosophy of the
 paper all the way through. The representability test already uses only exact coefficient
 arithmetic by Proposition~\ref{prop:constant}. In the search phase, the implementation stores
@@ -1605,22 +1651,25 @@ integral Pythagoras element. The computational study shows in particular that th
 is indispensable in practice: along Pell orbits it keeps the search geometry constant while the raw
 trace-row bound grows explosively.
 
-The present paper is intentionally conservative in its arithmetic input. A natural next step would
-be to combine the finite-search approach with the continued-fraction theory of indecomposable
+The present paper is intentionally conservative in its arithmetic input. A natural next step is to
+combine the finite-search implementation with the continued-fraction theory of indecomposable
 totally positive integers developed by Dress and Scharlau \cite{DressScharlau}, as in Ra\v ska's
-work on the family-wise problem. Another direction is to import specialised low-rank criteria,
-for instance Maa\ss's three-square criterion over $\OO_5$, into the exact-length algorithm as
-field-specific short-circuits. Finally, it would be natural to extend the algorithm from maximal
-real quadratic orders to arbitrary quadratic orders, where the exceptional order $\Z[\sqrt5]$
-should already provide an instructive test case.
+family-wise work. Specialised low-rank criteria, such as Maa\ss's three-square theorem over
+$\OO_5$, could be added as verified field-specific short-circuits. Non-maximal orders require an
+explicit conductor-aware coordinate model and separate Pythagoras input. In higher degree the
+Minkowski search ceases to be a two-dimensional row problem: a totally real cubic field leads to a
+rank-$3$ ellipsoid, so the exact interval formulas and inexpensive directed bisection used here must
+be replaced by higher-rank lattice enumeration. Finally, the pair-sum phase is the principal memory
+bottleneck for larger targets; a production implementation may use sorted Schroeppel--Shamir streams
+as suggested in Remark~\ref{rem:ss}.
 
 \section*{Conflict of interest}
 The author declares that there is no conflict of interest.
 
 \section*{Data availability}
 No external data were gathered or used in this work. All computational tables and timings were
-generated from the algorithms implemented in the companion repository at
-\url{https://github.com/tomaszkania/quadratic_sos}; the submitted software component is version~0.2.0.
+generated from version~1.1.0 of the public repository at
+\url{https://github.com/tomaszkania/quadratic_sos}; the submitted software component is generated deterministically from the same tagged source.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}

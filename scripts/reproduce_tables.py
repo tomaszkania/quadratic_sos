@@ -12,7 +12,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from quadratic_sos import RealQuadraticOrder
+from quadratic_sos import RealQuadraticOrder, benchmark_exact_length
+from quadratic_sos.enumeration import relevant_squares
 from quadratic_sos.experiments import pell_orbit, search_profile, validation_sweep
 from quadratic_sos.tables import length_distribution
 
@@ -107,6 +108,68 @@ def _plot_balancing(plot_rows: list[tuple[int, int, int]]) -> None:
     plt.close()
 
 
+
+def _exact_length_baseline(repeats: int = 3) -> tuple[str, list[tuple[str, float, float]]]:
+    """Return the specialised-versus-independent exact-length benchmark."""
+    cases: list[tuple[int, Pair]] = [
+        (5, (3, 1)),
+        (6, (10, 2)),
+        (10, (18, 2)),
+        (13, (10, 4)),
+        (21, (12, 1)),
+        (29, (14, 1)),
+    ]
+    benchmark_rows = benchmark_exact_length(cases, repeats=repeats)
+    lines = [
+        "D\talpha\tlength\tdistinct_squares\tpair_sums\tspecialised_ms\tindependent_box_ms"
+    ]
+    plot_rows: list[tuple[str, float, float]] = []
+    for row in benchmark_rows:
+        order = RealQuadraticOrder(row.D)
+        squares = relevant_squares(order, row.alpha)
+        pair_sums = {
+            order.add(first, second)
+            for index, first in enumerate(squares)
+            for second in squares[index:]
+        }
+        lines.append(
+            f"{row.D}\t{row.alpha}\t{row.length}\t{len(squares)}\t{len(pair_sums)}\t"
+            f"{row.specialised_ms:.6f}\t{row.brute_force_ms:.6f}"
+        )
+        plot_rows.append((f"D={row.D}", row.specialised_ms, row.brute_force_ms))
+    return "\n".join(lines) + "\n", plot_rows
+
+
+def _plot_exact_length_baseline(rows: list[tuple[str, float, float]]) -> None:
+    """Plot end-to-end exact-length benchmark timings."""
+    try:
+        import matplotlib.pyplot as plt
+    except Exception as exc:  # pragma: no cover - optional dependency
+        print(f"matplotlib unavailable, skipping exact-length plot: {exc}")
+        return
+
+    fig_dir = ROOT / "paper" / "figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    labels = [row[0] for row in rows]
+    specialised = [max(row[1], 1.0e-6) for row in rows]
+    independent = [max(row[2], 1.0e-6) for row in rows]
+    positions = list(range(len(rows)))
+    width = 0.38
+
+    plt.figure(figsize=(6.4, 3.5))
+    plt.bar([position - width / 2 for position in positions], specialised, width=width,
+            edgecolor="black", facecolor="white", hatch="///", label="specialised")
+    plt.bar([position + width / 2 for position in positions], independent, width=width,
+            edgecolor="black", facecolor="0.75", hatch="...", label="independent box")
+    plt.xticks(positions, labels)
+    plt.ylabel("milliseconds")
+    plt.yscale("log")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(fig_dir / "sos_exact_length_baseline.pdf")
+    plt.savefig(fig_dir / "sos_exact_length_baseline.png", dpi=180)
+    plt.close()
+
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -145,6 +208,11 @@ def main() -> None:
     else:
         data = ROOT / "data"
     data.mkdir(parents=True, exist_ok=True)
+
+    baseline_text, baseline_rows = _exact_length_baseline(repeats=1 if args.quick else 3)
+    (data / "sos_exact_length_baseline.tsv").write_text(baseline_text, encoding="utf-8")
+    if not args.quick:
+        _plot_exact_length_baseline(baseline_rows)
 
     (data / "sos_D10_distribution.txt").write_text(_format_counts(10, trace_bound), encoding="utf-8")
     (data / "sos_cross_field.tsv").write_text(_cross_field(fields, cross_bound), encoding="utf-8")
