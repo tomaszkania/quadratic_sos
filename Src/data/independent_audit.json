@@ -1,0 +1,10 @@
+{
+  "bounded_comparisons": 0,
+  "certificates": 340,
+  "decisions": 1256,
+  "discrepancies": 0,
+  "fields": 26,
+  "package": "quadratic_sos",
+  "searches": 628,
+  "targets": 628
+}

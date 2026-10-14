@@ -1,0 +1,96 @@
+{
+  "lengths": [
+    {
+      "D": 10,
+      "certificate_valid": true,
+      "length": 5,
+      "represented": true,
+      "target": [
+        18,
+        2
+      ]
+    },
+    {
+      "D": 10,
+      "certificate_valid": false,
+      "length": null,
+      "represented": false,
+      "target": [
+        4,
+        1
+      ]
+    },
+    {
+      "D": 5,
+      "certificate_valid": true,
+      "length": 3,
+      "represented": true,
+      "target": [
+        3,
+        1
+      ]
+    },
+    {
+      "D": 13,
+      "certificate_valid": true,
+      "length": 5,
+      "represented": true,
+      "target": [
+        10,
+        4
+      ]
+    },
+    {
+      "D": 2,
+      "certificate_valid": true,
+      "length": 3,
+      "represented": true,
+      "target": [
+        6,
+        2
+      ]
+    }
+  ],
+  "pythagoras": [
+    {
+      "D": 2,
+      "computed_length": 3,
+      "element": [
+        6,
+        2
+      ],
+      "number": 3,
+      "verified": true
+    },
+    {
+      "D": 5,
+      "computed_length": 3,
+      "element": [
+        3,
+        1
+      ],
+      "number": 3,
+      "verified": true
+    },
+    {
+      "D": 10,
+      "computed_length": 5,
+      "element": [
+        18,
+        2
+      ],
+      "number": 5,
+      "verified": true
+    },
+    {
+      "D": 13,
+      "computed_length": 5,
+      "element": [
+        10,
+        4
+      ],
+      "number": 5,
+      "verified": true
+    }
+  ]
+}

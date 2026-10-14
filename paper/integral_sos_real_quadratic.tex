@@ -1,13 +1,13 @@
-\documentclass[manuscript,screen]{acmart}
+\documentclass[manuscript]{acmart}
 
 \setcopyright{none}
-\settopmatter{printacmref=true,printccs=true,printfolios=true}
+\settopmatter{printacmref=false}
+\acmDOI{}
+\settopmatter{printacmref=false,printccs=true,printfolios=true}
 \acmJournal{TOMS}
 \acmYear{2026}
-\acmVolume{0}
-\acmNumber{0}
-\acmArticle{0}
-\acmMonth{5}
+\citestyle{acmauthoryear}
+\hypersetup{keeppdfinfo}
 
 \usepackage{mathtools}
 \usepackage{tabularx,array,longtable}
@@ -60,7 +60,7 @@
 \SetKwInOut{Input}{Input}
 \SetKwInOut{Output}{Output}
 
-\title[\texttt{quadratic\_sos}: exact integral sum-of-squares lengths]{\texttt{quadratic\_sos}: Exact integral sum-of-squares lengths in real quadratic orders}
+\title[Algorithm XXXX: Integral sum-of-squares lengths]{Algorithm XXXX: Computing Integral Length of Sums of Squares and Pythagoras Elements in Real Quadratic Rings}
 
 \author{Tomasz Kania}
 \authornote{Supported by IM CAS (RVO 67985840).}
@@ -73,20 +73,19 @@
   \city{Krak\'ow}
   \country{Poland}}
 \email{tomasz.marcin.kania@gmail.com}
-\authorsaddresses{Tomasz Kania, Institute of Mathematics, Czech Academy of Sciences, \v{Z}itn\'a 25, 115 67 Prague 1, Czech Republic; Institute of Mathematics, Jagiellonian University, \L ojasiewicza 6, 30-348 Krak\'ow, Poland; \href{mailto:tomasz.marcin.kania@gmail.com}{tomasz.marcin.kania@gmail.com}}
+\authorsaddresses{Tomasz Kania, Institute of Mathematics, Czech Academy of Sciences, \v{Z}itn\'a 25, 115 67 Prague 1, Czech Republic; Institute of Mathematics, Jagiellonian University, \L ojasiewicza 6, 30-348 Krak\'ow, Poland; tomasz.marcin.kania@gmail.com}
 
 \begin{document}
 
 \begin{abstract}
-\texttt{quadratic\_sos} is a typed, dependency-free Python package for exact integral
+\textup{\texttt{quadratic\_sos}} is a typed, dependency-free Python package for exact integral
 sum-of-squares lengths in maximal real quadratic orders. For a squarefree radicand and a non-zero
 algebraic integer, the public API decides representability, computes the exact length in
-$\{1,2,3,4,5,\infty\}$, returns a minimal decomposition when one exists, and independently verifies
-the certificate. It also returns the integral Pythagoras number and a certified Pythagoras element.
+$\{1,2,3,4,5,\infty\}$, returns a minimal decomposition when one exists, and checks the integral substitution identity exactly. It also returns the integral Pythagoras number and a certified Pythagoras element.
 The software specialises the finite sumset paradigm of Kr\'asensk\'y--Ra\v ska--Sgallov\'a to the
 real-quadratic case: Peters' criterion is reduced to an exact nearest-integer test, admissible squares
 are enumerated by trace-row enclosures and directed exact comparisons, and skew Pell orbits are
-normalised by logarithmic exact exponent search. We prove correctness and arithmetic-step bounds for
+normalised by logarithmic exact exponent search. Correctness and arithmetic-step bounds are proved for
 the implemented case split and constructive recovery. The versioned software component includes a
 CLI, tests, independent coefficient-box validation, deterministic reproduction drivers, plots, and
 an executed notebook. A full bounded sweep over 61 fields compared 3,900 elements, verified 1,866
@@ -133,12 +132,14 @@ minimal decompositions and 61 Pythagoras certificates, and found no discrepancy.
 \keywords{algorithms, sums of squares, real quadratic fields, rings of integers, exact arithmetic, Pythagoras number, mathematical software}
 
 \maketitle
+\hypersetup{pdftitle={Algorithm XXXX: Computing Integral Length of Sums of Squares and Pythagoras Elements in Real Quadratic Rings},pdfauthor={Tomasz Kania}}
+\raggedbottom
 
 \paragraph{Mathematics Subject Classification (2020).} 11E25, 11R11, 11Y16, 68W30.
 
 \section{Introduction}
 
-This paper presents \texttt{quadratic\_sos}, a self-contained exact-arithmetic package for the
+This paper presents \textup{\texttt{quadratic\_sos}}~\cite{KaniaQSOS}, a self-contained exact-arithmetic package for the
 \emph{element-wise} integral sum-of-squares problem in maximal real quadratic orders. For
 \[
 K_D=\Q(\sqrt D),\qquad \OD=\OO_{K_D},\qquad D\ge2\text{ squarefree},
@@ -188,30 +189,16 @@ $1,2,3,4,5,\infty$, together with certificate verification and a theorem-backed 
 numbers and Pythagoras elements.
 \item We replace iterative Pell-orbit balancing by an exact logarithmic exponent search and separate
 its preprocessing cost from the finite search-and-decision phase.
-\item We provide a versioned TOMS Algorithm-paper software component with a command-line interface,
-typed API, regression and edge-case tests, an independent coefficient-box validator, full
-reproduction drivers, deterministic structural outputs, benchmark plots, and an executed notebook.
+\item We provide tested exact-arithmetic software with constructive certificates and compare it
+with a separate coefficient-box implementation on a systematic bounded corpus.
 \end{enumerate}
 
 The package is deliberately written in pure Python. This makes it an inspectable executable
 specification and permits direct use in Python and SageMath-style workflows; compiled arithmetic or
 specialised lattice backends can be substituted later without changing the mathematical contracts.
 The core has no third-party runtime dependency and uses arbitrary-precision integers throughout.
-The related repository \texttt{quadratic\_diagonal} \cite{KaniaQDiag} treats general fixed diagonal
-coefficient lists by weighted trace-form enumeration and batched bounded search. We cite it as
-related software, not as an unpublished companion article.
-
-\subsection*{Software availability and reproducibility}
-
-Version~1.1.0 is available at
-\url{https://github.com/tomaszkania/quadratic_sos}. The TOMS software component contains one
-installable source tree with a machine-readable manual, CLI examples, tests, deterministic data,
-expected-output summaries, and SHA-256 checksums. The non-interactive referee command is
-\path{python scripts/run_all_checks.py}; the full path
-\path{python scripts/run_all_checks.py --full --with-notebook} additionally executes the larger
-validation corpus and notebook. The script \path{scripts/reproduce_tables.py} regenerates the data
-and figures used below. Mathematical outputs are deterministic; wall-clock measurements are
-reported separately as machine-dependent diagnostics.
+The related repository \textup{\texttt{quadratic\_diagonal}} \cite{KaniaQDiag} treats general fixed diagonal
+coefficient lists by weighted trace-form enumeration and batched bounded search. The two packages share the real-quadratic coordinate model but address different computational tasks.
 
 The broader arithmetic context includes universal quadratic forms, indecomposable totally positive
 elements, and quadratic Waring problems over totally real fields \cite{KalaSurvey,KYWaring}. The
@@ -224,7 +211,7 @@ input. Section~\ref{sec:representability} gives the exact representability test.
 Section~\ref{sec:search} proves the finite search and exact-length algorithm.
 Section~\ref{sec:complexity} analyses balancing, search, pair sums, and constructive recovery.
 Section~\ref{sec:pythagoras} certifies Pythagoras numbers and witnesses.
-Section~\ref{sec:software} documents the public API and verification design, and
+Section~\ref{sec:software} describes the validation design and exact-length baseline, and
 Section~\ref{sec:examples} reports the worked examples and computational evaluation.
 
 \section{Preliminaries and classical input}\label{sec:prelim}
@@ -276,7 +263,7 @@ if such a representation exists, and $\len_D(\alpha)=\infty$ otherwise.
 
 The \emph{integral Pythagoras number} of $\OD$ is
 \[
-P(\OD)=\sup\bigl\{\len_D(\alpha) : \alpha \in \OD,\ \len_D(\alpha)<\infty\bigr\}.
+P(\OD)=\sup\bigl\{\len_D(\alpha) : \alpha \in \OD\setminus\{0\},\ \len_D(\alpha)<\infty\bigr\}.
 \]
 An \emph{integral Pythagoras element} is an element $a_D \in \OD$ with
 $\len_D(a_D)=P(\OD)$.
@@ -467,27 +454,27 @@ $O(\log |D| + \log H)$, where $H$ bounds the coefficients of $\alpha$.
 \begin{algorithm}[H]
 \caption{Representability in $\OD$}\label{alg:representable}
 \Input{A squarefree integer $D\ge 2$ and a nonzero element $\alpha\in\OD$.}
-\Output{\texttt{TRUE} if $\alpha$ is a sum of squares in $\OD$, otherwise \texttt{FALSE}.}
+\Output{\textup{\texttt{TRUE}} if $\alpha$ is a sum of squares in $\OD$, otherwise \textup{\texttt{FALSE}}.}
 \If{$\sig_1(\alpha)\le 0$ or $\sig_2(\alpha)\le 0$}{
-  \Return \texttt{FALSE}\;
+  \Return \textup{\texttt{FALSE}}\;
 }
 \eIf{$D\equiv 1 \pmod 4$}{
   Write $\alpha=a+b\wD$ with $a,b\in\Z$ and set $C\gets 2a+b$\;
   Let $c_0$ be a nearest integer to $C/D$ with $c_0\equiv b \pmod 2$\;
   \If{$(Dc_0-C)^2\le 4\Norm(\alpha)$}{
-    \Return \texttt{TRUE}\;
+    \Return \textup{\texttt{TRUE}}\;
   }
-  \Return \texttt{FALSE}\;
+  \Return \textup{\texttt{FALSE}}\;
 }{
   Write $\alpha=a+b\sqrt D$ with $a,b\in\Z$\;
   \If{$b$ is odd}{
-    \Return \texttt{FALSE}\;
+    \Return \textup{\texttt{FALSE}}\;
   }
   Let $c_0$ be a nearest integer to $a/(2D)$\;
   \If{$(2Dc_0-a)^2\le \Norm(\alpha)$}{
-    \Return \texttt{TRUE}\;
+    \Return \textup{\texttt{TRUE}}\;
   }
-  \Return \texttt{FALSE}\;
+  \Return \textup{\texttt{FALSE}}\;
 }
 \end{algorithm}
 
@@ -504,7 +491,7 @@ This is Proposition~\ref{prop:constant} written in pseudocode.
 We now assume that $\alpha \in \OD$ is totally positive and construct an explicit finite search
 set containing every possible summand of every representation of $\alpha$.
 
-\subsection{Corrected embedding bounds}
+\subsection{Embedding bounds}
 
 Set
 \[
@@ -589,7 +576,7 @@ T_2(\alpha)=\{s_1+s_2 : s_1,s_2 \in S(\alpha)\}.
 By Corollary~\ref{cor:box}, the set $B(\alpha)$ is finite.
 \end{definition}
 
-\begin{proposition}[Geometric row description]\label{prop:rows}
+\begin{proposition}\label{prop:rows}
 For each integer $v$, define
 \[
 u_{\min}(v)=\left\lceil \max\{-A_1-v\wD,\,-A_2-v\wDp\}\right\rceil
@@ -618,7 +605,7 @@ Hence an integer $u$ is admissible if and only if it lies in the intersection of
 intervals, which is exactly the range $u_{\min}(v)\le u\le u_{\max}(v)$.
 \end{proof}
 
-\begin{proposition}[Exact trace enclosure for a fixed row]\label{prop:trace-row}
+\begin{proposition}\label{prop:trace-row}
 Let $\alpha\in\OD$ be totally positive and fix $v\in\Z$.
 \begin{enumerate}[label=\textup{(\roman*)},itemsep=0.25em]
 \item If $D\equiv 2,3 \pmod 4$ and $x=u+v\sqrt D\in B(\alpha)$, then
@@ -673,7 +660,7 @@ Multiplying by $2$ and completing the square gives
 which is equivalent to \textup{(ii)}. The bound on $|v|$ is immediate in both cases.
 \end{proof}
 
-\begin{proposition}[Exact row search by directed bisection]\label{prop:exactrow}
+\begin{proposition}\label{prop:exactrow}
 Let $\alpha\in\OD$ be totally positive and fix $v\in\Z$.
 Set
 \[
@@ -725,7 +712,7 @@ dimension the same idea admits a completely exact implementation by trace enclos
 binary search.
 \end{remark}
 
-\begin{lemma}[Completeness of the search set]\label{lem:complete}
+\begin{lemma}\label{lem:complete}
 Let $\alpha \in \OD$ be totally positive and suppose
 \[
 \alpha = x_1^2 + \cdots + x_n^2 \qquad (x_i \in \OD).
@@ -746,7 +733,9 @@ $x_i \in B(\alpha)$.
 \subsection{Exact-length criterion}
 
 \begin{theorem}\label{thm:criterion}
-Let $0 \neq \alpha \in \OD$.
+Let $\alpha\in\OD$ be totally positive. For nonzero targets that are not totally
+positive, the integral length is $\infty$ by Lemma~\ref{lem:basicobs}; the sets
+$S(\alpha)$ and $T_2(\alpha)$ below are used only in the totally positive case.
 \begin{enumerate}[label=\textup{(\roman*)},itemsep=0.3em]
 \item $\len_D(\alpha)=1$ if and only if $\alpha\in S(\alpha)$.
 \item $\len_D(\alpha)=2$ if and only if $\alpha\notin S(\alpha)$ and
@@ -756,18 +745,18 @@ $\alpha\notin S(\alpha)\cup T_2(\alpha)$ and there exists $s\in S(\alpha)$ with
 $\alpha-s \in T_2(\alpha)$.
 \item $\len_D(\alpha)=4$ if and only if none of the previous cases occurs and there exists
 $t \in T_2(\alpha)$ with $\alpha-t \in T_2(\alpha)$.
-\item If Algorithm~\ref{alg:representable} returns \texttt{TRUE} and none of
+\item If Algorithm~\ref{alg:representable} returns \textup{\texttt{TRUE}} and none of
 \textup{(i)}--\textup{(iv)} holds, then $\len_D(\alpha)=5$.
-\item If Algorithm~\ref{alg:representable} returns \texttt{FALSE}, then
+\item If Algorithm~\ref{alg:representable} returns \textup{\texttt{FALSE}}, then
 $\len_D(\alpha)=\infty$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
-If Algorithm~\ref{alg:representable} returns \texttt{FALSE}, then by
+If Algorithm~\ref{alg:representable} returns \textup{\texttt{FALSE}}, then by
 Theorem~\ref{thm:alg1} the element $\alpha$ is not a sum of squares in $\OD$, so
 $\len_D(\alpha)=\infty$. This proves \textup{(vi)}.
 
-Assume from now on that Algorithm~\ref{alg:representable} returns \texttt{TRUE}. By
+Assume from now on that Algorithm~\ref{alg:representable} returns \textup{\texttt{TRUE}}. By
 Corollary~\ref{cor:values}, the remaining possibilities are $1,2,3,4,5$.
 
 Assertion \textup{(i)} is immediate from the definition of $S(\alpha)$.
@@ -877,7 +866,7 @@ $\len_D(\beta)=\len_D(\alpha)$, the returned value is correct.
 \caption{Exact integral length in $\OD$}\label{alg:length}
 \Input{A squarefree integer $D\ge 2$ and a nonzero element $\alpha\in\OD$.}
 \Output{The exact value of $\len_D(\alpha)$ in $\{1,2,3,4,5,\infty\}$.}
-\If{Algorithm~\ref{alg:representable} returns \texttt{FALSE}}{
+\If{Algorithm~\ref{alg:representable} returns \textup{\texttt{FALSE}}}{
   \Return $\infty$\;
 }
 Compute a balanced unit-square multiple $\beta=u^{2k}\alpha$ as in Lemma~\ref{lem:balance}\;
@@ -947,9 +936,10 @@ M(\beta)=|S(\beta)|,
 \qquad
 N_B(\beta)=|B(\beta)|,
 \qquad\text{and}\qquad
-\Sigma_{\mathrm{row}}(\beta)=\sum_{|v|\le V_\beta^{\mathrm{tr}}}\log\bigl(1+|I_v^{\mathrm{tr}}(\beta)|\bigr),
+\Sigma_{\mathrm{row}}(\beta)=\sum_{|v|\le V_\beta^{\mathrm{tr}}}\left(1+\log_2\bigl(1+|I_v^{\mathrm{tr}}(\beta)|\bigr)\right),
 \]
-where $V_\beta^{\mathrm{tr}}$ and the trace row intervals $I_v^{\mathrm{tr}}(\beta)$ are given by
+The summand $1$ accounts for inspecting a row even when its integer enclosure is empty.
+Here $V_\beta^{\mathrm{tr}}$ and the trace row intervals $I_v^{\mathrm{tr}}(\beta)$ are given by
 Proposition~\ref{prop:trace-row}. Then the search-and-decision phase of Algorithm~\ref{alg:length} after balancing can be implemented as follows.
 \begin{enumerate}[label=\textup{(\alph*)},itemsep=0.25em]
 \item By Algorithm~\ref{alg:squares}, one enumerates $B(\beta)$ and builds the hash set
@@ -982,7 +972,7 @@ O\!\bigl(N_B(\beta)+\Sigma_{\mathrm{row}}(\beta)+M(\beta)\bigr).
 The representability test of Algorithm~\ref{alg:representable} contributes only a constant number
 of arithmetic operations in the unit-cost model. If the balanced representative is
 $\beta=u^{2k}\alpha$, the implementation finds $|k|$ by exponential search followed by a
-descending binary-greedy refinement. Balancing therefore uses $O(\log(1+|k|))$ exact ring
+descending binary-greedy refinement. Balancing therefore uses $O(1+\log(1+|k|))$ exact ring
 multiplications and embedding comparisons, including binary exponentiation for the returned scale.
 \end{theorem}
 
@@ -1016,14 +1006,15 @@ M(\alpha) \le |B(\alpha)| \le (2U_\alpha+1)(2V_\alpha+1),
 where $U_\alpha$ and $V_\alpha$ are given by Corollary~\ref{cor:box}.
 In particular,
 \[
-M(\alpha)=O(U_\alpha V_\alpha).
+M(\alpha)=O\bigl((U_\alpha+1)(V_\alpha+1)\bigr).
 \]
 \end{proposition}
 
 \begin{proof}
 The inequality $M(\alpha)\le |B(\alpha)|$ is immediate from the definition of $S(\alpha)$.
 The second inequality follows because there are at most $2U_\alpha+1$ admissible integers $u$
-and at most $2V_\alpha+1$ admissible integers $v$.
+and at most $2V_\alpha+1$ admissible integers $v$. The additive constants are necessary:
+for example, a row bound $V_\alpha=0$ does not make the search set empty.
 \end{proof}
 
 The bound in Proposition~\ref{prop:boxsize} is fully explicit, but it depends on the imbalance of
@@ -1031,7 +1022,7 @@ the two embeddings. For a fixed real quadratic ring one can sharpen the complexi
 using the unit-square invariance from Lemma~\ref{lem:basicobs}(d).
 
 \begin{lemma}\label{lem:balance}
-Fix a fundamental unit $\epsD>1$ of $\OD$. For every totally positive
+Fix a unit $\epsD$ of $\OD$ with $\sig_1(\epsD)=\epsD>1$, not necessarily fundamental. For every totally positive
 $\alpha\in\OD$ there exists $k\in\Z$ such that
 \[
 \beta = \epsD^{2k}\alpha
@@ -1061,13 +1052,41 @@ $\Norm(\epsD)=\pm 1$.
 \end{proof}
 
 \begin{remark}\label{rem:pell-balance}
-For the complexity statements it is natural to use a fundamental unit, since this gives the
-smallest balancing constant. For the implementation, however, any fixed totally positive unit
-$u>1$ suffices: replacing $\epsD$ by $u$ leaves the length invariant and yields the same balancing
-mechanism, with constants depending on $u$. The implementation uses a positive norm-one Pell
-unit obtained from the continued fraction of $\sqrt D$, which keeps the balancing step exact while
-avoiding floating-point logarithms.
+A fundamental unit gives the smallest balancing constant, but is not required.
+In the implementation and its cost bounds, $\epsD$ is the fixed norm-one Pell unit
+obtained from the continued fraction of $\sqrt D$. Thus the balanced representative
+and the unit in the estimates are the same as those actually used by the code.
+Computing this unit and checking squarefreeness are field-initialisation costs;
+they are not included in fixed-field query bounds.
 \end{remark}
+
+\begin{proposition}\label{prop:logarithmic-balance}
+For the fixed unit $u=\epsD$, the representative in Lemma~\ref{lem:balance} and a
+unit $v$ with $v^2\beta=\alpha$ are computed using
+$O(1+\log(1+|k|))$ ring operations and exact embedding comparisons, where
+$\beta=u^{2k}\alpha$. No floating-point logarithm is required.
+\end{proposition}
+
+\begin{proof}
+Write $\rho=\sigma_1(\alpha)/\sigma_2(\alpha)$. If
+$u^{-2}\le\rho<u^2$, take $k=0$. Otherwise choose the direction $u^2$ when
+$\rho<u^{-2}$ and $u^{-2}$ when $\rho\ge u^2$. Each step multiplies the ratio
+by $u^4$ or $u^{-4}$. The first step count $m$ which leaves the initial violating
+half-line therefore enters the required half-open interval, since its endpoint
+ratio is exactly $u^4$.
+
+Repeated squaring of the chosen step tests displacements $1,2,4,\ldots$ until
+$2^j\ge m$ is bracketed. Descending through these cached powers and retaining a
+power precisely when it remains in the violating half-line constructs $m-1$;
+one final step gives $m$. There are $O(1+\log(1+m))$ tests and multiplications.
+At a trial element $z$, the tests compare $z$ with $u^2z'$ or $z'$ with
+$u^2z$ in the first embedding. The sign of a quadratic surd $p+q\sqrt D$ is
+obtained from the signs of $p,q$ and, when they differ, the integer comparison
+of $p^2$ with $Dq^2$; the upper-endpoint test is non-strict and the
+lower-endpoint test strict. Binary exponentiation recovers $v$ with the same
+operation bound. Since $m=|k|$, the claim follows. The growing bit lengths are
+not bounded independently of the input.
+\end{proof}
 
 \begin{corollary}\label{cor:balanced}
 Let $\beta=\epsD^{2k}\alpha$ be balanced as in Lemma~\ref{lem:balance}. Then
@@ -1090,7 +1109,7 @@ Algorithm~\ref{alg:length} runs in expected time
 O_D\!\left(\frac{\Norm(\alpha)}{\Delta_D^2}\right)=O_D\!\left(\frac{\Norm(\alpha)}{D}\right)
 \]
 in the unit-cost model. The implementation reaches $\beta$ by logarithmic exact exponent search and therefore adds
-$O(\log(1+|k|))$ ring multiplications and embedding comparisons, where
+$O(1+\log(1+|k|))$ ring multiplications and embedding comparisons, where
 $\beta=\epsD^{2k}\alpha$.
 \end{corollary}
 
@@ -1139,7 +1158,7 @@ V_\beta^{\mathrm{tr}}=O_D\!\left(\frac{\Norm(\alpha)^{1/4}}{\sqrt D}\right),
 \]
 while every trace row interval has length
 \[
-O(U_\beta)=O_D\!\bigl(\Norm(\alpha)^{1/4}\bigr).
+O_D\!\bigl(1+\sqrt{\Tr(\beta)}\bigr)=O_D\!\bigl(\Norm(\alpha)^{1/4}\bigr).
 \]
 Hence
 \[
@@ -1160,8 +1179,8 @@ $y_1,\dots,y_{\len_D(\alpha)}\in\OD$ such that
 \alpha = y_1^2+\cdots+y_{\len_D(\alpha)}^2.
 \]
 For lengths $1,2,3,4$, the extra work after constructing $S(\beta)$ and $T_2(\beta)$ is linear in
-$M(\beta)+|T_2(\beta)|$. For length $5$, a recursive search over $s\in S(\beta)$ together with
-four-square reconstruction for $\beta-s$ yields a minimal decomposition with worst-case extra cost
+$M(\beta)+|T_2(\beta)|$. For length $5$, a nested search over $s\in S(\beta)$ and $t\in T_2(\beta)$,
+reusing the same pair-sum table, yields a minimal decomposition with worst-case extra cost
 $O(M(\beta)^3)$.
 \end{proposition}
 
@@ -1179,11 +1198,14 @@ $\beta-s$ and the stored root for $s$ recover three roots. If $\len_D(\beta)=4$,
 successful test $\beta-t\in T_2(\beta)$ provides two witness pairs in $T_2(\beta)$ and hence four
 roots. In all of these cases the rescaling by $\gamma$ gives a minimal decomposition of $\alpha$.
 
-If $\len_D(\beta)=5$, then there exists some $s\in S(\beta)$ such that $\len_D(\beta-s)=4$.
-Trying all $s\in S(\beta)$ and applying the previous four-square reconstruction to each
-representable remainder eventually succeeds and yields five roots of $\beta$; rescaling again gives
-five roots of $\alpha$. The worst-case extra cost is $O(M(\beta)\,|T_2(\beta)|)$, which is
-contained in $O(M(\beta)^3)$.
+If $\len_D(\beta)=5$, choose a five-square decomposition. Every square in it lies
+in $S(\beta)$, so grouping the last four summands in pairs gives
+$\beta=s+t+t'$ with $s\in S(\beta)$ and $t,t'\in T_2(\beta)$. Thus the code need only
+try $(s,t)$ and test whether $\beta-s-t\in T_2(\beta)$, using the table already
+constructed for $\beta$. No recursive enumeration for a remainder is required.
+The stored witnesses recover five roots. They cannot include a zero root, since that
+would contradict the already established minimal length. Rescaling yields the claimed
+decomposition, at a cost $O(M(\beta)\,|T_2(\beta)|)=O(M(\beta)^3)$.
 \end{proof}
 
 \section{Pythagoras numbers and integral Pythagoras elements}\label{sec:pythagoras}
@@ -1224,41 +1246,11 @@ This is a direct verification.
 \Input{A squarefree integer $D\ge 2$.}
 \Output{A pair $(P(\OD),a_D)$ with $\len_D(a_D)=P(\OD)$.}
 Determine $p=P(\OD)$ using Theorem~\ref{thm:classification}\;
-\eIf{$D=2$}{
-  Set $\mathcal C \gets \{6+2\sqrt2\}$\;
-}{
-  \eIf{$D=3$}{
-    Set $\mathcal C \gets \{9+4\sqrt3\}$\;
-  }{
-    \eIf{$D=5$}{
-      Set $\mathcal C \gets \left\{\dfrac{7+\sqrt5}{2}\right\}$\;
-    }{
-      \eIf{$D=6$}{
-        Set $\mathcal C \gets \{10+2\sqrt6\}$\;
-      }{
-        \eIf{$D=7$}{
-          Set $\mathcal C \gets \{11+2\sqrt7\}$\;
-        }{
-          \eIf{$D=13$}{
-            Set $\mathcal C \gets \{12+2\sqrt{13}\}$\;
-          }{
-            \eIf{$D\equiv 1 \pmod 4$}{
-              Set $\mathcal C \gets \{7+\omega_D^2\}$\;
-            }{
-              Set $\mathcal C \gets \{7+(1+\sqrt D)^2\}$\;
-            }
-          }
-        }
-      }
-    }
-  }
-}
-\ForEach{$a\in \mathcal C$}{
-  \If{Algorithm~\ref{alg:length} applied to $(D,a)$ returns $p$}{
-    \Return $(p,a)$\;
-  }
-}
-\Return \texttt{FAIL}\;
+Choose $a_D$ from the explicit list in Proposition~\ref{prop:witnesses}, using the
+corresponding generic formula when $D\notin\{2,3,5,6,7,13\}$\;
+Compute $q=\len_D(a_D)$ using Algorithm~\ref{alg:length}\;
+\If{$q=p$}{\Return $(p,a_D)$\;}
+\Return \textup{\texttt{FAIL}}\tcp*{Unreachable by Theorem~\ref{thm:pyth}.}
 \end{algorithm}
 
 \begin{theorem}\label{thm:pyth}
@@ -1267,14 +1259,14 @@ Algorithm~\ref{alg:pyth} is correct.
 
 \begin{proof}
 The value $p$ computed in the first line is correct by Theorem~\ref{thm:classification}.
-By Proposition~\ref{prop:witnesses}, every candidate in the list $\mathcal C$ is representable by
+By Proposition~\ref{prop:witnesses}, the selected element $a_D$ is representable by
 at most $p$ squares.
 The classical classification of quadratic Pythagoras numbers, in the form recorded by
-Kra\'sensk\'y, Ra\v ska and Sgallov\'a \cite[Theorem~3.1]{KRS}, shows that in each case the chosen
+Kr\'asensk\'y, Ra\v ska and Sgallov\'a \cite[Theorem~3.1]{KRS}, shows that in each case the chosen
 candidate is in fact extremal, i.e. has length $p$.
 Algorithm~\ref{alg:length} is correct by Theorem~\ref{thm:alg2}, so the verification step returns
 exactly when the candidate has length $p$. Therefore the algorithm outputs a correct pair
-$(P(\OD),a_D)$, and the \texttt{FAIL} branch is unreachable.
+$(P(\OD),a_D)$, and the \textup{\texttt{FAIL}} branch is unreachable.
 \end{proof}
 
 \begin{remark}
@@ -1286,29 +1278,11 @@ Pythagoras classification by their order-theoretic analogues; the finite-search 
 Sections~\ref{sec:search} and \ref{sec:complexity} would remain essentially unchanged.
 \end{remark}
 
-\section{Software design, public API, and verification}\label{sec:software}
+\section{Validation and comparative evaluation}\label{sec:software}
 
-The package represents an element of $\OD$ by its integer coefficient pair in the integral basis
-$\{1,\omega_D\}$. The stable API is summarised in Table~\ref{tab:sos-api}. Each constructive routine
-has a corresponding verifier that recomputes the asserted identity directly in the order.
-\begin{table}[tbp]
-\centering
-\small
-\begin{tabularx}{\textwidth}{l X}
-\toprule
-API entry point & Contract \\
-\midrule
-\texttt{RealQuadraticOrder} & validates squarefreeness and supplies exact order arithmetic, trace, norm, conjugation, and embedding comparisons; \\
-\texttt{is\_representable} & evaluates the exact nearest-integer form of Peters' criterion; \\
-\texttt{exact\_length} & returns $1,2,3,4,5$, or \texttt{None} for non-representability; \\
-\texttt{decomposition} & returns an explicit minimal root list, or \texttt{None}; \\
-\texttt{verify\_decomposition} & checks a returned root list by direct squaring and summation; \\
-\texttt{pythagoras\_certificate} & returns $P(\OD)$, a candidate element, its computed exact length, and a verification flag. \\
-\bottomrule
-\end{tabularx}
-\caption{Principal public API of \texttt{quadratic\_sos} 1.1.0.}
-\label{tab:sos-api}
-\end{table}
+The following experiments evaluate the exact-length solver and its constructive output.
+The accompanying software~\cite{KaniaQSOS} includes a user manual with the full API,
+installation instructions, non-interactive examples, and reproduction commands.
 
 The production and validation paths deliberately do not share their decisive search machinery. The
 production solver uses Peters' criterion, exact trace-row enumeration, balancing, and the closed-form
@@ -1327,48 +1301,44 @@ Fields & targets & decompositions & Pythagoras certificates & discrepancies \\
 61 & 3900 & 1866 & 61 & 0 \\
 \bottomrule
 \end{tabular}
-\caption{Full independent validation corpus shipped with version~1.1.0.}
+\caption{Full coefficient-box cross-validation corpus shipped with version~1.2.1; this sweep shares the ring arithmetic.}
 \label{tab:sos-validation-full}
 \end{table}
 
-The core routines use only the Python standard library and exact integers. Continuous integration is
-configured for Python 3.10 and 3.13 on Linux, macOS, and Windows, together with all supported Python
-versions on Linux. Optional dependencies are confined to tests, plots, and notebook execution. The
-software archive includes a concise CALGO manual, complete command examples, checksums, and a
-non-interactive smoke driver. A pure-Python implementation was chosen for auditability and ease of
-reuse; a compiled implementation could reduce absolute timings without changing the algorithms or
-certificate contracts.
+The validation algorithms share the ring-arithmetic primitives with the production implementation,
+but not Peters' test, balancing, row enumeration, or the Pythagoras classification. Direct
+substitution certifies a returned representation, not its minimality in isolation; the
+comparison of exact lengths provides the separate bounded minimality check. These computational
+tests supplement the proofs and do not constitute a proof over all inputs.
+
+\paragraph{Independent integer-reference audit.}
+In addition to the larger coefficient-box sweep below, a separate validation
+implementation imports no production arithmetic, comparison, row-enumeration or
+length routine. It generates all 628 totally positive targets of trace at most
+16 in the 26 squarefree fields through $D=41$. Independent bounded root enumeration
+and successive sumsets through length five are compared with both the balanced
+and unbalanced decision paths: 628 square sets and 1,256 decisions agree, and all
+340 returned decompositions satisfy direct substitution and the reference minimal
+length. No discrepancy was found. This audit does not call Peters' test or the
+field-specific Pythagoras classification; the established five-square upper bound
+justifies interpreting absence through length five as non-representability.
+
+The public solvers validate integral coordinates, and the certificate checker
+rejects floating-point and malformed roots rather than silently coercing them.
+An identity check alone does not certify minimality: that follows from the
+length theorem and is cross-checked by the bounded reference search.
 
 \subsection*{Exact-length baseline}
 
 To evaluate the complete element-wise task, the reproduction driver compares
-\texttt{exact\_length} with the independent coefficient-box validator on representative finite and
-non-representable inputs. The structural columns are deterministic; times are medians and depend on
-the machine.
-\begin{table}[tbp]
-\centering
-\small
-\begin{tabular}{ccrrrrr}
-\toprule
-$D$ & $\alpha$ & length & $|S|$ & pair sums & specialised ms & box ms \\
-\midrule
-5 & $(3,1)$ & 3 & 3 & 6 & 0.020 & 0.135 \\
-6 & $(10,2)$ & 4 & 4 & 10 & 0.028 & 0.853 \\
-10 & $(18,2)$ & 5 & 6 & 20 & 0.034 & 2.534 \\
-13 & $(10,4)$ & 5 & 6 & 21 & 0.037 & 1.223 \\
-21 & $(12,1)$ & 5 & 7 & 28 & 0.035 & 1.299 \\
-29 & $(14,1)$ & 5 & 6 & 21 & 0.035 & 1.722 \\
-\bottomrule
-\end{tabular}
-\caption{Representative specialised-versus-independent exact-length comparisons. The reproduction
-script regenerates the machine-dependent timing columns and asserts agreement before reporting a row.}
-\label{tab:sos-baseline}
-\end{table}
+\textup{\texttt{exact\_length}} with the independent coefficient-box validator on representative finite and
+non-representable inputs. The structural columns are deterministic. Timings are medians of three runs on CPython~3.13.5, Linux x86\_64, with an Intel Xeon Platinum~8573C processor. These runs measure the full length decision, not constructive decomposition recovery. Table rows and plots are generated from the same recorded data.
+\input{tables/sos-baseline.tex}
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.76\textwidth]{sos_exact_length_baseline.pdf}
-\Description{Log-scale grouped bar chart comparing the specialised exact-length solver with the independent coefficient-box validator on six real-quadratic examples.}
+\Description{Log-scale grouped bar chart comparing the specialised exact-length solver with the independent coefficient-box validator on nine real-quadratic examples.}
 \caption{End-to-end exact-length timings corresponding to Table~\ref{tab:sos-baseline}.}
 \label{fig:sos-baseline}
 \end{figure}
@@ -1396,7 +1366,7 @@ Since $b$ is even and the nearest integer to $a/(2D)=18/20$ is $c_0=1$, we get
 \[
 (2Dc_0-a)^2 = (20-18)^2 = 4 \le 284.
 \]
-Hence Algorithm~\ref{alg:representable} returns \texttt{TRUE}.
+Hence Algorithm~\ref{alg:representable} returns \textup{\texttt{TRUE}}.
 
 \noindent\emph{Exact row search.}
 The implementation and the formal Algorithm~\ref{alg:squares} use only exact trace bounds and
@@ -1480,7 +1450,7 @@ a+b\sqrt{10}\in \OO_{10} : a,b\in\Z,\ a+b\sqrt{10}>0,\ a-b\sqrt{10}>0,\\
 \]
 which contains $134$ totally positive elements. The counts were obtained from a direct
 implementation of Algorithms~\ref{alg:representable}--\ref{alg:length}; the supplementary script
-\texttt{real\_quadratic\_sos\_table.py} included with the source bundle computes the
+\textup{\texttt{real\_quadratic\_sos\_table.py}} included with the source bundle computes the
 counts and minimal examples underlying Table~\ref{tab:data10}.
 
 \begin{table}[tbp]
@@ -1518,35 +1488,15 @@ and set
 \]
 By Lemma~\ref{lem:basicobs}(d), one has $\len_{10}(\alpha_k)=5$ for every $k$.
 Table~\ref{tab:ablation} compares the raw search geometry with the balanced search geometry used by
-Algorithm~\ref{alg:length}. The structural columns are machine-independent. The timing columns are
-medians of three runs of the reference CPython implementation and are included only to illustrate
-the scale of the balancing effect.
+Algorithm~\ref{alg:length}. All columns are exact structural counts. No machine-dependent timing is needed for this comparison.
 
-\begin{table}[tbp]
-\centering
-\small
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular}{rrrrrrrrrr}
-\toprule
-$k$ & $\Tr(\alpha_k)$ & $V^{\mathrm{tr}}_{\mathrm{raw}}$ & rows$_{\mathrm{raw}}$ & $|B|$ & $|S|$ & ms$_{\mathrm{raw}}$ & $V^{\mathrm{tr}}_{\mathrm{bal}}$ & rows$_{\mathrm{bal}}$ & ms$_{\mathrm{bal}}$ \\
-\midrule
-$0$ & $36$ & $1$ & $3$ & $11$ & $6$ & $0.017$ & $1$ & $3$ & $0.017$ \\
-$1$ & $35076$ & $41$ & $83$ & $11$ & $6$ & $1.147$ & $1$ & $3$ & $0.017$ \\
-$2$ & $50579556$ & $1590$ & $3181$ & $11$ & $6$ & $67.798$ & $1$ & $3$ & $0.017$ \\
-$3$ & $72935684676$ & $60388$ & $120777$ & $11$ & $6$ & $4039.467$ & $1$ & $3$ & $0.017$ \\
-\bottomrule
-\end{tabular}
-\caption{Balancing ablation on the Pell orbit of $18+2\sqrt{10}$ in $\OO_{10}$. Without balancing, the trace-row bound and the number of scanned rows explode along the orbit, while the balanced search remains constant.}
-\label{tab:ablation}
-\end{table}
+\input{tables/ablation.tex}
 
-The exact set of relevant roots and squares does not change along the orbit: every balanced search
+The cardinalities of the relevant root and square sets do not change along the orbit; the sets themselves are transported by multiplication by the appropriate unit or unit square: every balanced search
 still sees $|B|=11$ admissible roots and $|S|=6$ distinct squares. What grows is only the amount
 of wasted row scanning in the unbalanced coordinates. In particular, the balancing step is not a
 cosmetic optimisation; it is what keeps the search phase in the norm-sized regime predicted by
-Corollary~\ref{cor:balanced}. The timings in Table~\ref{tab:ablation} measure only the search-set
-construction from Algorithm~\ref{alg:squares}; the implementation locates the balancing exponent in $O(\log(1+|k|))$ exact orbit operations;
-this preprocessing is not included in the search-only timings displayed in the table.
+Corollary~\ref{cor:balanced}. The implementation locates the balancing exponent in $O(1+\log(1+|k|))$ exact orbit operations. This preprocessing remains separate from the constant-size balanced search and is not asserted to have constant bit cost.
 
 \begin{figure}[H]
 \centering
@@ -1563,25 +1513,7 @@ distributions for six representative fields and trace bound $80$. The last colum
 $\tau_{\max}$ denotes the smallest trace at which the maximal possible finite length $P(\OO_D)$
 first appears.
 
-\begin{table}[tbp]
-\centering
-\small
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular}{rrrrrrrr}
-\toprule
-$D$ & $\#1$ & $\#2$ & $\#3$ & $\#4$ & $\#5$ & $\#\infty$ & $\tau_{\max}$ \\
-\midrule
-$5$ & $54$ & $576$ & $818$ & $0$ & $0$ & $0$ & $7$ \\
-$10$ & $18$ & $87$ & $112$ & $29$ & $4$ & $270$ & $36$ \\
-$13$ & $35$ & $256$ & $511$ & $78$ & $4$ & $14$ & $24$ \\
-$29$ & $25$ & $130$ & $244$ & $121$ & $22$ & $60$ & $29$ \\
-$53$ & $16$ & $75$ & $116$ & $85$ & $26$ & $126$ & $41$ \\
-$101$ & $14$ & $32$ & $40$ & $28$ & $6$ & $200$ & $65$ \\
-\bottomrule
-\end{tabular}
-\caption{Cross-field exact-length distributions for totally positive nonzero elements of trace at most $80$. The column $\tau_{\max}$ records the smallest trace at which the maximal length $P(\OO_D)$ first occurs.}
-\label{tab:crossfield}
-\end{table}
+\input{tables/crossfield.tex}
 
 These data illustrate several phenomena already invisible in a single-field table. In the ternary
 case $D=5$ every totally positive element of trace at most $80$ is representable and the maximal
@@ -1597,19 +1529,7 @@ arithmetic and embedding-comparison primitives from the ring layer.
 The compact table below records the paper-data sweep through $D\le41$ and trace $24$; the larger
 software-component sweep is reported in Table~\ref{tab:sos-validation-full}.
 
-\begin{table}[tbp]
-\centering
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular}{cccc}
-\toprule
-Fields checked & Trace bound & Elements compared & Mismatches \\
-\midrule
-$26$ & $24$ & $1358$ & $0$ \\
-\bottomrule
-\end{tabular}
-\caption{Compact bounded-trace validation subset against the independent coefficient-box implementation.}
-\label{tab:validation}
-\end{table}
+\input{tables/validation.tex}
 
 This validation sweep does not replace proof, but it provides a useful computational sanity check:
 it confirms that the exact-length outputs agree with a deliberately naive coefficient-box search on
@@ -1617,27 +1537,7 @@ a substantial bounded corpus, without relying on Peters' criterion, the row-sear
 closed-form Pythagoras classification. The sweep concerns lengths only; constructive decompositions
 are checked separately in the bundled test suite.
 
-\begin{remark}[Implementation]
-The Python package \texttt{quadratic\_sos}, available at
-\url{https://github.com/tomaszkania/quadratic_sos}, follows the exact-arithmetic philosophy of the
-paper all the way through. The representability test already uses only exact coefficient
-arithmetic by Proposition~\ref{prop:constant}. In the search phase, the implementation stores
-points as coefficient pairs in the basis $1,\wD$ and computes each admissible row exactly: for a
-fixed $v$, the trace inequality $\Tr(x^2)\le \Tr(\alpha)$ gives a finite enclosing interval for
-$u$, and a directed binary search based on exact sign tests for $\sig_1$ and $\sig_2$ then locates
-the precise interval of admissible integers on that row. No floating-point approximation is needed
-for the search. The implementation also applies unit-square balancing before enumeration, using the
-positive norm-one Pell unit discussed in Remark~\ref{rem:pell-balance}. It mirrors the paper's
-mathematical assumptions at the API level: the constructor rejects non-squarefree radicands $D$,
-and the exact-length and decomposition routines are defined only for nonzero inputs. The
-repository contains a test suite reproducing the examples and Table~\ref{tab:data10}, together
-with an executed notebook illustrating the algorithms. The scripts
-\texttt{real\_quadratic\_sos\_table.py}, \texttt{balancing\_ablation.py},
-\texttt{cross\_field\_distributions.py}, and \texttt{validation\_sweep.py}
-compute the data underlying the computational study from this section. They are thin wrappers
-importing the package routines, so the published computations and the library use the same
-exact-arithmetic engine.
-\end{remark}
+
 
 \section*{Conclusion}
 
@@ -1646,8 +1546,8 @@ computed by a completely explicit finite algorithm. Peters' theorem decides repr
 corrected Minkowski bounds control the search geometry, exact trace-row enclosures and directed
 bisection enumerate the relevant squares without floating-point arithmetic, and a
 meet-in-the-middle argument distinguishes the exact lengths $1,2,3,4,5$.
-The same framework also yields an explicit algorithm for the Pythagoras number and for an
-integral Pythagoras element. The computational study shows in particular that the balancing step
+The software also makes the known real-quadratic Pythagoras classification constructive
+by returning and checking an explicit maximal-length element. The computational study shows in particular that the balancing step
 is indispensable in practice: along Pell orbits it keeps the search geometry constant while the raw
 trace-row bound grows explosively.
 
@@ -1665,11 +1565,6 @@ as suggested in Remark~\ref{rem:ss}.
 
 \section*{Conflict of interest}
 The author declares that there is no conflict of interest.
-
-\section*{Data availability}
-No external data were gathered or used in this work. All computational tables and timings were
-generated from version~1.1.0 of the public repository at
-\url{https://github.com/tomaszkania/quadratic_sos}; the submitted software component is generated deterministically from the same tagged source.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}

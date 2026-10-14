@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite the accompanying manuscript."
+message: "If you use this software, please cite this software and the accompanying manuscript when available."
 title: "quadratic_sos"
 authors:
   - family-names: "Kania"
@@ -8,13 +8,5 @@ authors:
     email: "tomasz.marcin.kania@gmail.com"
 repository-code: "https://github.com/tomaszkania/quadratic_sos"
 license: "MIT"
-version: "1.1.0"
-date-released: "2026-07-26"
-preferred-citation:
-  type: article
-  authors:
-    - family-names: "Kania"
-      given-names: "Tomasz"
-  title: "quadratic_sos: Exact integral sum-of-squares lengths in real quadratic orders"
-  year: 2026
-  journal: "ACM Transactions on Mathematical Software, submitted"
+version: "1.2.1"
+date-released: "2026-10-14"

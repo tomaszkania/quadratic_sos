@@ -1,0 +1,13 @@
+{
+  "benchmarks": true,
+  "full_validation": true,
+  "implementation": "CPython",
+  "machine": "x86_64",
+  "notebook": true,
+  "package_version": "1.2.1",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "requested_checks_passed": true,
+  "source_files_checked": 10,
+  "syntax_target": "3.10"
+}

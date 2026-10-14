@@ -1,184 +1,101 @@
 # quadratic_sos
 
-**Exact integral lengths of sums of squares in real quadratic rings**
+Exact integral sum-of-squares lengths, minimal decompositions and Pythagoras witnesses over maximal real quadratic orders. The package combines Peters' criterion, exact row enumeration, finite sumsets and exact unit-square normalisation.
 
-`quadratic_sos` is the reference implementation accompanying the TOMS submission
-*Computing Integral Length of Sums of Squares and Pythagoras Elements in Real Quadratic Rings*.
-It provides exact arithmetic in maximal real quadratic orders, element-wise exact-length
-computation, recovery of explicit minimal decompositions, and routines for integral Pythagoras
-numbers and Pythagoras elements.
+**Version 1.2.1.** [Source repository](https://github.com/tomaszkania/quadratic_sos) · [User manual](userManual.pdf) · [Article](paper/integral_sos_real_quadratic.pdf) · [Worked examples](Src/notebooks/paper_illustrations.ipynb)
 
-The implementation is deliberately conservative: the core package has no runtime dependency outside
-the Python standard library, all comparisons are performed with integer arithmetic, and the public
-constructor accepts only squarefree radicands `D >= 2`.
+The arithmetic core uses only the Python standard library and exact integers. It requires Python 3.10 or newer. Floating-point arithmetic is used only for measurements and plots, never to decide representability.
 
-## Version
+## Install and run
 
-Current repository version: **1.1.0**.
+From this repository directory:
 
-This version is the strengthened TOMS Algorithm-paper release. It aligns the manuscript with the ACM primary article
-template, separates deterministic paper data from smoke-test output, and strengthens the independent
-brute-force validation path.
+```bash
+python -m pip install ./Src
+python Src/drivers/check_examples.py
+```
 
-## Repository layout
-
-| Path | Purpose |
-|---|---|
-| `src/quadratic_sos/` | Installable core package |
-| `tests/test_all.py` | Regression tests for examples, witnesses, and table counts |
-| `scripts/run_all_checks.py` | Non-interactive TOMS smoke-test driver |
-| `scripts/reproduce_tables.py` | Regenerates deterministic table data and the balancing plot |
-| `scripts/validation_sweep.py` | Brute-force bounded-trace validation driver |
-| `notebooks/paper_illustrations.ipynb` | Executed notebook illustrating the algorithms |
-| `data/` | Deterministic paper data and smoke-test summaries |
-| `paper/` | ACM/TOMS LaTeX source, figure files, and compiled PDF |
-
-## What it computes
-
-For a squarefree integer `D >= 2` and a nonzero element `alpha` of the ring of integers `O_D` of
-`Q(sqrt(D))`, the package computes:
-
-- representability of `alpha` as a sum of integral squares in `O_D`;
-- the exact length, i.e. the minimal `n` with `alpha = x_1^2 + ... + x_n^2`;
-- an explicit minimal decomposition when one exists;
-- exact row-wise enumeration of the admissible search region in the Minkowski embedding;
-- unit-square balancing using a positive norm-one Pell unit;
-- `P(O_D) in {3, 4, 5}` and a verified Pythagoras element;
-- bounded-trace exact-length distributions used in the computational section of the paper.
-
-The functions `exact_length()` and `decomposition()` follow the paper and reject the zero element.
-Non-representability is returned as `None`, corresponding to length infinity in the paper.
-
-
-## Public certificate API
-
-- `verify_decomposition(order, alpha, roots)` checks a returned decomposition by direct substitution.
-- `pythagoras_certificate(order)` returns the classified Pythagoras number, a witness, its computed exact length, and a verification flag.
-- `benchmark_exact_length(cases)` compares the production solver with the independent coefficient-box validator.
-
-## Quick start
+The non-interactive example driver also runs directly from an extracted software archive without installing the package. Its input and model output are supplied in `Src/data/model/`.
 
 ```python
-from quadratic_sos import RealQuadraticOrder, decomposition, exact_length
+from quadratic_sos import RealQuadraticOrder, decomposition, exact_length, verify_decomposition
 
 order = RealQuadraticOrder(10)
-alpha = order.elem(18, 2)  # 18 + 2*sqrt(10)
-
-print(exact_length(order, alpha.pair))
-# 5
-
-print(decomposition(order, order.from_rational(7).pair))
-# [(2, 0), (1, 0), (1, 0), (1, 0)]
+alpha = (18, 2)
+roots = decomposition(order, alpha)
+assert roots is not None
+assert exact_length(order, alpha) == len(roots) == 5
+assert verify_decomposition(order, alpha, roots)
+print(roots)
 ```
 
-## Installation
+A pair `(a, b)` denotes `a + b*omega`, where `omega = (1 + sqrt(D))/2` for `D % 4 == 1`, and `omega = sqrt(D)` otherwise. Radicands must be squarefree integers greater than one. Consult the manual for zero, positivity and certificate contracts.
 
-A prebuilt universal wheel is included in `dist/` for offline referee use:
+## Tests and full reproduction
 
 ```bash
-python -m pip install --no-index dist/*.whl
+python -m pip install "./Src[repro]"
+python Src/scripts/run_all_checks.py
+python Src/scripts/run_all_checks.py --full --benchmarks --notebook
 ```
 
-For an editable source-tree installation, use:
+Generated output is written to `Src/results/`; the supplied reference data in `Src/data/` are not overwritten by these commands. Each requested stage must succeed. Optional plotting and notebook stages require the explicitly installed extras.
+
+The supplied full sweep covers all 61 squarefree fields through D = 101: 3,900 exact-length comparisons, 1,866 verified minimal decompositions and 61 checked Pythagoras witnesses, with zero discrepancies. The current regression suite contains 71 tests.
+
+These are bounded checks, not substitutes for the proofs. The comparison algorithms' shared arithmetic and the additional independent rational-coordinate tests are described in the article and manual. The local recorded execution used CPython 3.13.5 on Linux x86_64. The CI matrix covers other interpreters and operating systems, but an unexecuted CI configuration is not presented as a test result.
+
+## Repository and software component
+
+```text
+quadratic_sos/
+  README.md, CITATION.cff, LICENSE, Makefile
+  paper/                 article source, bibliography, figures, tables and PDF
+  userManual.pdf         complete software documentation
+  userManual/            manual LaTeX source
+  Src/
+    src/                 installable package
+    tests/               regression tests
+    drivers/             non-interactive example driver
+    data/                model results and measured reference data
+    scripts/             validation and reproduction programs
+    notebooks/           executed worked examples
+    examples/            small API example
+    pyproject.toml, Makefile, run_tests.bat, LICENSE
+  tools/                 document and software-archive builders
+```
+
+The article and software are separate submission files. Build the software component with:
 
 ```bash
-python -m pip install -e .
+python tools/build_software.py --output ../quadratic_sos-1.2.1-software.zip
 ```
 
-If the build environment is offline, add `--no-build-isolation` to the editable-install command.
+The software ZIP has exactly three root entries: `userManual.pdf`, `userManual/`, and `Src/`. It does not include the article, repository metadata or generated build residue. Its SHA-256 checksum is written beside the ZIP. Do not submit a ZIP of the entire GitHub repository in place of this software component.
 
-For tests, figures, and notebook execution, install the reproducibility extras:
+## Rebuild documentation
+
+With a TeX distribution containing `acmart`, BibTeX and the packages used by the sources:
 
 ```bash
-python -m pip install -e .[repro]
+python tools/synchronise_article.py
+python tools/build_documents.py
 ```
 
-## Running tests
+The first command updates article table fragments and reference data from the measured `Src/results/` run; run reproduction first. The second builds the article and manual. It accepts `--pdflatex` and `--bibtex` overrides. The manuscript retains `Algorithm XXXX:` until an algorithm number is assigned by the journal.
 
-```bash
-python -m pytest -q
-```
+## Availability and citation
 
-A successful run currently reports 33 passing tests.
+`CITATION.cff` identifies this software snapshot. No published article, arXiv identifier, DOI, CALGO number or pre-existing GitHub release is claimed. The related package is [quadratic_diagonal](https://github.com/tomaszkania/quadratic_diagonal).
 
-## Command-line interface
+MIT licence. Author: Tomasz Kania, Institute of Mathematics, Czech Academy of Sciences, and Institute of Mathematics, Jagiellonian University. Contact: tomasz.marcin.kania@gmail.com.
 
-The package installs a JSON-oriented command-line tool:
+### Exact inputs and independent validation
 
-```bash
-quadratic-sos length --D 10 --alpha 18,2 --compact
-quadratic-sos decompose --D 13 --alpha 7,0 --compact
-quadratic-sos pythagoras --D 29 --compact
-```
+Solver and certificate entry points reject non-integral coordinates rather than rounding them.
+An independently implemented integer reference audit is included in the full validation path.
+It uses no production arithmetic, row search, Peters criterion or Pythagoras table.
+Run `python scripts/independent_audit.py` from `Src/` to reproduce its bounded checks.
+The notebook demonstrates both integral-certificate validation and this independent audit.
 
-The `decompose` and `pythagoras` commands report an explicit verification flag.
-
-## TOMS smoke test
-
-The referee-facing non-interactive command is:
-
-```bash
-python -m pip install -e .[repro]
-python scripts/run_all_checks.py
-```
-
-The smoke test runs the regression suite, regenerates quick deterministic data under `data/smoke/`,
-performs a small brute-force validation sweep, writes `data/run_all_checks_summary.txt`, and ends
-with an `OK` line.
-
-## Reproducing the computational section
-
-Regenerate the deterministic data used in the paper:
-
-```bash
-python scripts/reproduce_tables.py
-```
-
-This writes:
-
-- `data/sos_D10_distribution.txt`;
-- `data/sos_balancing_ablation.tsv`;
-- `data/sos_cross_field.tsv`;
-- `data/sos_validation_summary.tsv`;
-- `paper/figures/sos_balancing_rows.pdf` and `.png` when `matplotlib` is available.
-
-Individual drivers are also available:
-
-```bash
-python scripts/real_quadratic_sos_table.py --D 10 --trace-bound 40
-python scripts/balancing_ablation.py --D 10 --a 18 --b 2 --max-k 3
-python scripts/cross_field_distributions.py --fields 5 10 13 29 53 101 --trace-bound 80
-python scripts/validation_sweep.py --max-D 41 --trace-bound 24
-```
-
-Optional SageMath and PARI/GP probes are intentionally outside the mandatory smoke-test path:
-
-```bash
-python scripts/optional_cas_baselines.py
-```
-
-## Building the paper
-
-The manuscript uses the ACM primary article class in manuscript mode for TOMS submission.
-From the repository root:
-
-```bash
-make paper
-```
-
-The compiled PDF is written to `paper/integral_sos_real_quadratic.pdf`.
-
-## Citation
-
-If you use this repository, cite the accompanying manuscript in `paper/`. GitHub citation metadata
-is provided in `CITATION.cff`.
-
-## Author
-
-Tomasz Kania  
-Institute of Mathematics, Czech Academy of Sciences  
-Institute of Mathematics, Jagiellonian University
-
-## Licence
-
-MIT
+The separate integer-reference audit checks all 628 totally positive targets of trace at most 16 over the 26 squarefree fields through D = 41. It performs 628 square-search comparisons, 1,256 balanced/unbalanced length comparisons and 340 certificate checks, with zero discrepancies. The interpretation of absence through five summands uses the known five-square bound, not the field-by-field Pythagoras classification.
