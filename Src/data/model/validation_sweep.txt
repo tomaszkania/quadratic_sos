@@ -1,0 +1,4 @@
+Squarefree fields checked : 26
+Trace bound             : 24
+Elements compared       : 1358
+Mismatches              : 0

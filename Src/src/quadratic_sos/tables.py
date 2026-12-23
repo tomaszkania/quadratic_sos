@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
+from ._inputs import require_integer
 from quadratic_sos.ring import RealQuadraticOrder
 from quadratic_sos.length import exact_length
 
@@ -13,6 +14,9 @@ Pair = Tuple[int, int]
 
 def enumerate_totally_positive(order: RealQuadraticOrder, trace_bound: int) -> List[Pair]:
     """All totally positive alpha ∈ O_D with 1 ≤ Tr(alpha) ≤ trace_bound."""
+    trace_bound = require_integer(trace_bound, "trace_bound")
+    if trace_bound < 0:
+        raise ValueError("trace_bound must be non-negative")
     elems: List[Pair] = []
     D = order.D
 

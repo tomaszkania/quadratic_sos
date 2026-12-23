@@ -1,0 +1,11 @@
+D = 10, trace bound = 40
+Total totally positive elements counted: 134
+
+  length | count | smallest trace-lex example
+--------------------------------------------
+       1 |    11 | 1
+       2 |    22 | 2
+       3 |    14 | 3
+       4 |     9 | 7
+       5 |     2 | 18 - 2·√10
+       ∞ |    76 | 4 - √10

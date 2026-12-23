@@ -1,7 +1,7 @@
 {
   "bounded_comparisons": 0,
-  "certificates": 340,
-  "decisions": 1256,
+  "certificates": 1360,
+  "decisions": 2512,
   "discrepancies": 0,
   "fields": 26,
   "package": "quadratic_sos",

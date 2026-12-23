@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Tuple
 
 from quadratic_sos.enumeration import _exact_row_interval, enumerate_search_set, relevant_squares
 from quadratic_sos.length import exact_length
+from ._inputs import require_pair
 from quadratic_sos.ring import RealQuadraticOrder
 from quadratic_sos.tables import enumerate_totally_positive
 
@@ -107,7 +108,7 @@ def search_profile(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = Tr
     order : RealQuadraticOrder
         Ambient maximal order.
     alpha : tuple[int, int]
-        Input element.
+        Totally positive target.
     balance : bool, default=True
         Whether to replace ``alpha`` by a balanced unit-square multiple before
         collecting statistics.
@@ -115,8 +116,13 @@ def search_profile(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = Tr
     Returns
     -------
     SearchProfile
-        Exact structural statistics for the search performed on ``alpha``.
+        Exact structural statistics and a logarithmic row diagnostic.
+        Computing the distinct pair-sum count builds the complete set,
+        independently of the method used for any length query.
     """
+    alpha = require_pair(alpha, "alpha")
+    if not order.is_totally_positive(alpha):
+        raise ValueError("search_profile requires a totally positive target")
     search_alpha, _ = order.balance_by_pell_unit(alpha) if balance else (alpha, order.one)
     v_max = order.trace_v_bound(search_alpha)
     scanned_rows = 2 * v_max + 1

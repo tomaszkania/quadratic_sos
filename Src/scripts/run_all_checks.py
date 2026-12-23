@@ -37,8 +37,9 @@ def run_step(name: str, command: list[str], output_dir: Path) -> None:
     environment = dict(os.environ)
     environment["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + environment.get("PYTHONPATH", "")
     environment["PYTHONHASHSEED"] = "0"
+    environment["PYTHONUTF8"] = "1"
     environment["MPLBACKEND"] = "Agg"
-    result = subprocess.run(command, cwd=ROOT, env=environment, text=True, capture_output=True)
+    result = subprocess.run(command, cwd=ROOT, env=environment, encoding="utf-8", capture_output=True)
     (output_dir / f"{name}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
     print(f"{name}: {'PASS' if result.returncode == 0 else 'FAIL'}", flush=True)
     if result.returncode:
@@ -56,6 +57,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full", action="store_true", help="run the full independent validation sweep")
     parser.add_argument("--benchmarks", action="store_true", help="regenerate benchmark tables and plots")
+    parser.add_argument("--pari", action="store_true", help="compare against the optional PARI/GP driver")
     parser.add_argument("--notebook", action="store_true", help="execute the worked-examples notebook")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
     args = parser.parse_args()
@@ -69,18 +71,19 @@ def main() -> int:
     run_step("tests", [sys.executable, "-m", "pytest", "-q", "-o", "addopts=", "--junitxml", str(output_dir / "tests.xml")], output_dir)
     if args.full:
         run_step("full_validation", [sys.executable, "scripts/full_validation.py", "--output-dir", str(output_dir)], output_dir)
-    if args.full:
         run_step("independent_audit", [sys.executable, "scripts/independent_audit.py", "--output", str(output_dir / "independent_audit.json")], output_dir)
     if args.benchmarks:
         run_step("benchmarks", [sys.executable, "scripts/reproduce_tables.py", "--output-dir", str(output_dir)], output_dir)
+        run_step("compare_methods", [sys.executable, "scripts/compare_methods.py", "--output-dir", str(output_dir)], output_dir)
+    if args.pari:
+        run_step("pari", [sys.executable, "scripts/compare_pari.py", "--output-dir", str(output_dir)], output_dir)
     if args.notebook:
-        run_step("notebook", [sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook", "--execute",
-                              "--ExecutePreprocessor.timeout=600", "--output", "paper_illustrations.executed.ipynb",
-                              "--output-dir", str(output_dir), "notebooks/paper_illustrations.ipynb"], output_dir)
+        run_step("notebook", [sys.executable, "scripts/execute_notebook.py", "--output",
+                              str(output_dir / "paper_illustrations.executed.ipynb")], output_dir)
     record = {"python": platform.python_version(), "platform": platform.platform(),
               "implementation": platform.python_implementation(), "machine": platform.machine(),
-              "package_version": "1.2.1", "syntax_target": "3.10", "source_files_checked": len(sources),
-              "full_validation": args.full, "benchmarks": args.benchmarks, "notebook": args.notebook,
+              "package_version": "1.3.0", "syntax_target": "3.10", "source_files_checked": len(sources),
+              "full_validation": args.full, "benchmarks": args.benchmarks, "notebook": args.notebook, "pari": args.pari,
               "requested_checks_passed": True}
     (output_dir / "verification.json").write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(f"All requested checks passed. Generated output: {output_dir}")

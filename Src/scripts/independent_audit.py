@@ -35,16 +35,18 @@ def run() -> dict[str, object]:
             assert set(relevant_squares(order, alpha)) == {(0, 0), *expected_values}, (D, alpha)
             counts['searches'] += 1
             expected = ref.length(D, alpha)
-            for balance in (False, True):
-                assert exact_length(order, alpha, balance=balance) == expected, (D, alpha, balance)
-                counts['decisions'] += 1
-            roots = decomposition(order, alpha)
-            if expected is None:
-                assert roots is None
-            else:
-                assert roots is not None and len(roots) == expected
-                assert ref.verify(D, [(1, 0)] * len(roots), alpha, roots)
-                counts['certificates'] += 1
+            for method in ("hash", "stream"):
+                for balance in (False, True):
+                    actual = exact_length(order, alpha, method=method, balance=balance)
+                    assert actual == expected, (D, alpha, method, balance)
+                    counts["decisions"] += 1
+                    roots = decomposition(order, alpha, method=method, balance=balance)
+                    if expected is None:
+                        assert roots is None
+                    else:
+                        assert roots is not None and len(roots) == expected
+                        assert ref.verify(D, [(1, 0)] * len(roots), alpha, roots)
+                        counts["certificates"] += 1
     return counts
 
 def main() -> None:

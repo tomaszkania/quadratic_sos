@@ -14,3 +14,6 @@ Src/results/
 *.bbl
 *.synctex.gz
 .ipynb_checkpoints/
+results/
+.coverage
+.DS_Store

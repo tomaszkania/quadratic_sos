@@ -50,6 +50,14 @@ def _build_parser() -> argparse.ArgumentParser:
     decompose_parser.add_argument("--no-balance", action="store_true")
     decompose_parser.add_argument("--compact", action="store_true")
 
+    for subparser in (length_parser, decompose_parser):
+        subparser.add_argument(
+            "--method",
+            choices=("hash", "stream"),
+            default="hash",
+            help="Store pair sums (hash) or search in linear space (stream).",
+        )
+
     pythagoras_parser = subparsers.add_parser(
         "pythagoras", help="Return the Pythagoras number and a verified witness."
     )
@@ -63,7 +71,7 @@ def _run(args: argparse.Namespace) -> int:
     order = RealQuadraticOrder(args.D)
 
     if args.command == "length":
-        value = exact_length(order, args.alpha, balance=not args.no_balance)
+        value = exact_length(order, args.alpha, balance=not args.no_balance, method=args.method)
         _emit(
             {
                 "D": args.D,
@@ -76,7 +84,7 @@ def _run(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "decompose":
-        roots = decomposition(order, args.alpha, balance=not args.no_balance)
+        roots = decomposition(order, args.alpha, balance=not args.no_balance, method=args.method)
         certified = roots is not None and verify_decomposition(order, args.alpha, roots)
         _emit(
             {

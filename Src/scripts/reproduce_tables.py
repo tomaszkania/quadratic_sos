@@ -85,11 +85,9 @@ def _balancing(radicand: int, beta: Pair, max_k: int) -> tuple[str, list[tuple[i
 
 def _plot_balancing(plot_rows: list[tuple[int, int, int]], fig_dir: Path) -> None:
     """Regenerate the balancing-ablation plot when matplotlib is available."""
-    try:
-        import matplotlib.pyplot as plt
-    except Exception as exc:  # pragma: no cover - optional dependency
-        print(f"matplotlib unavailable, skipping plot: {exc}")
-        return
+    import matplotlib.pyplot as plt
+    plt.rcParams.update({"pdf.fonttype": 42, "font.size": 10, "axes.spines.top": False,
+                         "axes.spines.right": False, "hatch.linewidth": 0.6})
 
     fig_dir.mkdir(parents=True, exist_ok=True)
     xs = [row[0] for row in plot_rows]
@@ -97,12 +95,12 @@ def _plot_balancing(plot_rows: list[tuple[int, int, int]], fig_dir: Path) -> Non
     balanced = [row[2] for row in plot_rows]
 
     plt.figure(figsize=(6.0, 3.4))
-    plt.plot(xs, raw, marker="o", linestyle="-", color="black", label="raw")
-    plt.plot(xs, balanced, marker="s", linestyle="--", color="black", label="balanced")
+    plt.plot(xs, raw, marker="o", linestyle="-", color="#174a70", label="raw")
+    plt.plot(xs, balanced, marker="s", linestyle="--", color="#a04d00", label="balanced")
     plt.xlabel("Pell-orbit index k")
     plt.ylabel("trace-row bound")
     plt.yscale("log")
-    plt.legend()
+    plt.legend(frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     plt.tight_layout()
     plt.savefig(fig_dir / "sos_balancing_rows.pdf")
     plt.savefig(fig_dir / "sos_balancing_rows.png", dpi=180)
@@ -146,11 +144,9 @@ def _exact_length_baseline(repeats: int = 3) -> tuple[str, list[tuple[str, float
 
 def _plot_exact_length_baseline(rows: list[tuple[str, float, float]], fig_dir: Path) -> None:
     """Plot end-to-end exact-length benchmark timings."""
-    try:
-        import matplotlib.pyplot as plt
-    except Exception as exc:  # pragma: no cover - optional dependency
-        print(f"matplotlib unavailable, skipping exact-length plot: {exc}")
-        return
+    import matplotlib.pyplot as plt
+    plt.rcParams.update({"pdf.fonttype": 42, "font.size": 10, "axes.spines.top": False,
+                         "axes.spines.right": False, "hatch.linewidth": 0.6})
 
     fig_dir.mkdir(parents=True, exist_ok=True)
     labels = [row[0] for row in rows]
@@ -159,15 +155,15 @@ def _plot_exact_length_baseline(rows: list[tuple[str, float, float]], fig_dir: P
     positions = list(range(len(rows)))
     width = 0.38
 
-    plt.figure(figsize=(6.4, 3.5))
+    plt.figure(figsize=(7.4, 3.6))
     plt.bar([position - width / 2 for position in positions], specialised, width=width,
-            edgecolor="black", facecolor="white", hatch="///", label="specialised")
+            edgecolor="#172d3a", facecolor="#c5e1ed", hatch="//", label="specialised")
     plt.bar([position + width / 2 for position in positions], independent, width=width,
-            edgecolor="black", facecolor="0.75", hatch="...", label="independent box")
+            edgecolor="#172d3a", facecolor="#f4ce98", label="independent box")
     plt.xticks(positions, labels)
-    plt.ylabel("milliseconds")
+    plt.ylabel("Time per call (ms)")
     plt.yscale("log")
-    plt.legend()
+    plt.legend(frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     plt.tight_layout()
     plt.savefig(fig_dir / "sos_exact_length_baseline.pdf")
     plt.savefig(fig_dir / "sos_exact_length_baseline.png", dpi=180)
@@ -228,7 +224,7 @@ def main() -> None:
     data.mkdir(parents=True, exist_ok=True)
     metadata = {"python": platform.python_version(), "platform": platform.platform(),
                 "machine": platform.machine(), "processor": _processor_name(),
-                "package_version": "1.2.1", "statistic": "median",
+                "package_version": "1.3.0", "statistic": "median",
                 "baseline_repeats": 1 if args.quick else 3, "quick": args.quick}
     (data / "benchmark_environment.json").write_text(
         json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")

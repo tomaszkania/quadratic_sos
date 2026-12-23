@@ -1,101 +1,79 @@
 # quadratic_sos
 
-Exact integral sum-of-squares lengths, minimal decompositions and Pythagoras witnesses over maximal real quadratic orders. The package combines Peters' criterion, exact row enumeration, finite sumsets and exact unit-square normalisation.
+Find the fewest integral squares whose sum is a given element of a real quadratic ring of integers. Recover the roots, check their sum and find an element attaining the ring's Pythagoras number. The core uses integer arithmetic and needs only Python 3.10 or later.
 
-**Version 1.2.1.** [Source repository](https://github.com/tomaszkania/quadratic_sos) · [User manual](userManual.pdf) · [Article](paper/integral_sos_real_quadratic.pdf) · [Worked examples](Src/notebooks/paper_illustrations.ipynb)
+[User manual](userManual.pdf) · [Worked examples](Src/notebooks/paper_illustrations.ipynb) · [Time and memory measurements](Src/data/sos_method_comparison.json) · [Changelog](CHANGELOG.md)
 
-The arithmetic core uses only the Python standard library and exact integers. It requires Python 3.10 or newer. Floating-point arithmetic is used only for measurements and plots, never to decide representability.
+## Try it locally
 
-## Install and run
-
-From this repository directory:
+Run the model examples directly from the checkout, then install the package for use in Python or at the command line. The Python project lives in `Src/`. Run the remaining commands from there.
 
 ```bash
-python -m pip install ./Src
-python Src/drivers/check_examples.py
+git clone https://github.com/tomaszkania/quadratic_sos.git
+cd quadratic_sos/Src
+python drivers/check_examples.py
+python -m pip install .
 ```
 
-The non-interactive example driver also runs directly from an extracted software archive without installing the package. Its input and model output are supplied in `Src/data/model/`.
+## Why five squares?
+
+In $\mathbb Z[\sqrt{10}]$, the element $18+2\sqrt{10}$ is a sum of five squares,
+
+$$
+18+2\sqrt{10}=(1+\sqrt{10})^2+1^2+1^2+1^2+2^2.
+$$
+
+Substitution verifies the identity. The length calculation also rules out every shorter decomposition.
 
 ```python
-from quadratic_sos import RealQuadraticOrder, decomposition, exact_length, verify_decomposition
+from quadratic_sos import (
+    RealQuadraticOrder,
+    decomposition,
+    exact_length,
+    pythagoras_certificate,
+    verify_decomposition,
+)
 
 order = RealQuadraticOrder(10)
-alpha = (18, 2)
-roots = decomposition(order, alpha)
-assert roots is not None
-assert exact_length(order, alpha) == len(roots) == 5
-assert verify_decomposition(order, alpha, roots)
+target = (18, 2)
+roots = decomposition(order, target, method="stream")
+assert roots is not None and verify_decomposition(order, target, roots)
+assert len(roots) == exact_length(order, target) == 5
+assert exact_length(order, (4, 1)) is None
+
+certificate = pythagoras_certificate(order)
+assert certificate.verified and certificate.number == 5
 print(roots)
 ```
 
-A pair `(a, b)` denotes `a + b*omega`, where `omega = (1 + sqrt(D))/2` for `D % 4 == 1`, and `omega = sqrt(D)` otherwise. Radicands must be squarefree integers greater than one. Consult the manual for zero, positivity and certificate contracts.
+For squarefree $D\geq2$, a pair `(u, v)` means $u+v\omega$, with $\omega=(1+\sqrt D)/2$ for $D\equiv1\pmod{4}$ and $\omega=\sqrt D$ otherwise. For a non-zero element that cannot be written as a sum of squares, both `decomposition` and `exact_length` return `None`. Both raise `ValueError` on zero.
 
-## Tests and full reproduction
+## Choose a method
 
-```bash
-python -m pip install "./Src[repro]"
-python Src/scripts/run_all_checks.py
-python Src/scripts/run_all_checks.py --full --benchmarks --notebook
-```
+| Option | How it works |
+| --- | --- |
+| `method="hash"` (default) | Stores pair sums for fast lookups. The table can grow quadratically in the number of admissible squares. |
+| `method="stream"` | Generates ordered pair sums as needed. Storage grows linearly in the number of admissible squares, at the cost of extra work for some targets. |
 
-Generated output is written to `Src/results/`; the supplied reference data in `Src/data/` are not overwritten by these commands. Each requested stage must succeed. Optional plotting and notebook stages require the explicitly installed extras.
-
-The supplied full sweep covers all 61 squarefree fields through D = 101: 3,900 exact-length comparisons, 1,866 verified minimal decompositions and 61 checked Pythagoras witnesses, with zero discrepancies. The current regression suite contains 71 tests.
-
-These are bounded checks, not substitutes for the proofs. The comparison algorithms' shared arithmetic and the additional independent rational-coordinate tests are described in the article and manual. The local recorded execution used CPython 3.13.5 on Linux x86_64. The CI matrix covers other interpreters and operating systems, but an unexecuted CI configuration is not presented as a test result.
-
-## Repository and software component
-
-```text
-quadratic_sos/
-  README.md, CITATION.cff, LICENSE, Makefile
-  paper/                 article source, bibliography, figures, tables and PDF
-  userManual.pdf         complete software documentation
-  userManual/            manual LaTeX source
-  Src/
-    src/                 installable package
-    tests/               regression tests
-    drivers/             non-interactive example driver
-    data/                model results and measured reference data
-    scripts/             validation and reproduction programs
-    notebooks/           executed worked examples
-    examples/            small API example
-    pyproject.toml, Makefile, run_tests.bat, LICENSE
-  tools/                 document and software-archive builders
-```
-
-The article and software are separate submission files. Build the software component with:
+Both methods compute the same minimum. Different root tuples can realise it. To request a decomposition as JSON, run
 
 ```bash
-python tools/build_software.py --output ../quadratic_sos-1.2.1-software.zip
+python -m quadratic_sos decompose --D 10 --alpha 18,2 --method stream
 ```
 
-The software ZIP has exactly three root entries: `userManual.pdf`, `userManual/`, and `Src/`. It does not include the article, repository metadata or generated build residue. Its SHA-256 checksum is written beside the ZIP. Do not submit a ZIP of the entire GitHub repository in place of this software component.
+## Run the checks
 
-## Rebuild documentation
-
-With a TeX distribution containing `acmart`, BibTeX and the packages used by the sources:
+Install `.[test]` and run `python scripts/run_all_checks.py` for the examples and regression suite. For independent validation, benchmarks and notebook execution, run
 
 ```bash
-python tools/synchronise_article.py
-python tools/build_documents.py
+python -m pip install ".[repro]"
+python scripts/run_all_checks.py --full --benchmarks --notebook
 ```
 
-The first command updates article table fragments and reference data from the measured `Src/results/` run; run reproduction first. The second builds the article and manual. It accepts `--pdflatex` and `--bibtex` overrides. The manuscript retains `Algorithm XXXX:` until an algorithm number is assigned by the journal.
+For the optional [PARI/GP comparison](GP/), install `.[repro,pari]` with a working PARI installation and append `--pari` to the last command. The `notebook` extra includes JupyterLab for interactive use. The notebook locates the local package automatically.
 
-## Availability and citation
+Generated files go to `Src/results/` and leave the [reference data](Src/data/) unchanged. The method comparison measures elapsed time and peak Python allocations in separate runs. Both depend on the environment.
 
-`CITATION.cff` identifies this software snapshot. No published article, arXiv identifier, DOI, CALGO number or pre-existing GitHub release is claimed. The related package is [quadratic_diagonal](https://github.com/tomaszkania/quadratic_diagonal).
+For a fixed list of diagonal coefficients, see [quadratic_diagonal](https://github.com/tomaszkania/quadratic_diagonal).
 
-MIT licence. Author: Tomasz Kania, Institute of Mathematics, Czech Academy of Sciences, and Institute of Mathematics, Jagiellonian University. Contact: tomasz.marcin.kania@gmail.com.
-
-### Exact inputs and independent validation
-
-Solver and certificate entry points reject non-integral coordinates rather than rounding them.
-An independently implemented integer reference audit is included in the full validation path.
-It uses no production arithmetic, row search, Peters criterion or Pythagoras table.
-Run `python scripts/independent_audit.py` from `Src/` to reproduce its bounded checks.
-The notebook demonstrates both integral-certificate validation and this independent audit.
-
-The separate integer-reference audit checks all 628 totally positive targets of trace at most 16 over the 26 squarefree fields through D = 41. It performs 628 square-search comparisons, 1,256 balanced/unbalanced length comparisons and 340 certificate checks, with zero discrepancies. The interpretation of absence through five summands uses the known five-square bound, not the field-by-field Pythagoras classification.
+MIT licence · Tomasz Kania

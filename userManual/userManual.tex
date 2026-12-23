@@ -4,12 +4,16 @@
 \usepackage{lmodern,microtype}
 \usepackage[margin=25mm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,longtable,tabularx,array}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\renewcommand{\le}{\leqslant}
+\renewcommand{\ge}{\geqslant}
 \usepackage{xcolor,listings}
 \usepackage{enumitem}
 \usepackage{xurl}
 \usepackage{hyperref}
 \setlength{\emergencystretch}{2em}
-\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
 \urlstyle{same}
 \lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,breaklines=true,
   keepspaces=true,showstringspaces=false,frame=single,framerule=0.2pt,
@@ -20,31 +24,31 @@
 \newcommand{\Tr}{\operatorname{Tr}}
 \newcommand{\N}{\operatorname{N}}
 \newcommand{\pkg}{\path{quadratic_sos}}
-\title{quadratic\_sos\\User manual\\\large Exact real-quadratic algorithms, version 1.2.1}
+\title{quadratic\_sos\\User manual\\\large Exact real-quadratic algorithms, version 1.3.0}
 \author{Tomasz Kania\\[3pt]
-\small Institute of Mathematics, Czech Academy of Sciences\\
-\small \v Zitn\'a 25, 115 67 Prague 1, Czech Republic\\
 \small Institute of Mathematics, Jagiellonian University\\
 \small {\L}ojasiewicza 6, 30-348 Krak\'ow, Poland\\
 \small \path{tomasz.marcin.kania@gmail.com}}
-\date{14 October 2026}
+\date{23 December 2026}
 \usepackage{needspace}
 \setcounter{tocdepth}{1}
+\hypersetup{pdftitle={quadratic\_sos 1.3.0 - User manual},pdfauthor={Tomasz Kania}}
 \begin{document}
 \maketitle
 \begin{abstract}
-This manual documents the exact integral sum-of-squares package, including representability, minimal lengths, constructive decompositions, theorem-backed Pythagoras witnesses, exact Pell-unit balancing, tests and experiment reproduction. It accompanies the software component; the separate article contains the mathematical proofs.
+This manual documents the exact integral sum-of-squares package, including representability, minimal lengths, constructive decompositions, theorem-backed Pythagoras witnesses, exact Pell-unit balancing, tests and experiment reproduction. It includes examples for both storage methods.
 \end{abstract}
 \tableofcontents
 \newpage
 
 \section{Package contents and installation}
-The TOMS software component has exactly three top-level entries:
+The software archive contains the following files and directories.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 userManual.pdf       this manual
 userManual/          self-contained LaTeX source of this manual
-Src/                 Python implementation and all testing material
+GP/                  optional PARI/GP reference search
+Python/              Python package, drivers and reference data
   pyproject.toml     installation metadata and optional dependency groups
   src/quadratic_sos/       importable package, command-line interface, py.typed
   drivers/           non-interactive example driver
@@ -59,54 +63,61 @@ Src/                 Python implementation and all testing material
   LICENSE            MIT licence for the software
 \end{lstlisting}
 \end{minipage}\par
-The article is supplied separately. The GitHub repository also contains \texttt{paper/}, publication
-build tools and continuous-integration configuration; these are not extra top-level entries in the
-TOMS software ZIP. Neither package requires the other one at runtime.
+Commands below start at the extracted archive root. In a Git checkout,
+substitute \texttt{Src} for the directory name \texttt{Python} in all
+paths and installation commands. The notebook locates the
+source tree in either layout.
 
 \subsection{Requirements}
-The core requires Python 3.10 or later and uses only its standard library. In particular, it does not
-require NumPy, a computer algebra system, a compiler, or network access during execution. Installing
-from source uses \texttt{setuptools>=68}. Optional dependencies are separated in
-\texttt{pyproject.toml}: \texttt{test} installs pytest; \texttt{repro} additionally installs the
-Jupyter tools and matplotlib used by experiments and notebooks. Those tools are not bundled.
+The core requires Python 3.10 or later and its standard library.
+Installation uses setuptools 68 or later. No compiler, computer algebra
+system or network connection is needed to run the core. The reference
+environment used CPython 3.12.16 on Linux x86\_64 and setuptools 84.2.1.
+The \texttt{test} extra installs pytest (tested with 9.2.0). The
+\texttt{repro} extra installs pytest together with Matplotlib, IPython
+and nbformat (tested with 3.10.8, 9.19.1 and 5.11.1 respectively).
+The \texttt{notebook} extra adds JupyterLab for interactive work.
+The optional \texttt{pari} extra is needed only for the separate
+comparison described below. These third-party tools are installed
+separately.
 
-From the extracted software root, a standard installation is:
+To install in a virtual environment, run the following commands.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 python -m venv .venv
 # Activate the environment using the command for your operating system.
-python -m pip install ./Src
+python -m pip install ./Python
 python -m quadratic_sos --help
 \end{lstlisting}
 \end{minipage}\par
-For tests and the complete computational study:
+For the Python tests, benchmarks and notebook, use the following commands.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
-python -m pip install "./Src[repro]"
-python Src/scripts/run_all_checks.py --full --benchmarks --notebook
+python -m pip install "./Python[repro]"
+python Python/scripts/run_all_checks.py --full --benchmarks --notebook
 \end{lstlisting}
 \end{minipage}\par
 An initial pip installation may fetch build and optional dependencies. For an offline installation,
 install these dependencies from a local wheel collection first, then use
-\path{python -m pip install --no-build-isolation --no-deps ./Src}.
-A completely installation-free, standard-library-only check is available:
+\path{python -m pip install --no-build-isolation --no-deps ./Python}.
+The following check runs from source using only the standard library.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
-python Src/drivers/check_examples.py
+python Python/drivers/check_examples.py
 \end{lstlisting}
 \end{minipage}\par
 The driver locates the adjacent source tree from its own file path, not from the current working
-directory. It reads \path{Src/data/model/example_input.json}, verifies its certificates, compares
+directory. It reads \path{Python/data/model/example_input.json}, verifies its certificates, compares
 against \path{example_output.json}, and exits unsuccessfully on a mismatch. Its output deliberately
 contains no timing measurements. An optional output copy may be requested:
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
-python Src/drivers/check_examples.py --output Src/results/example_output.json
+python Python/drivers/check_examples.py --output Python/results/example_output.json
 \end{lstlisting}
 \end{minipage}\par
 
 \subsection{Command files}
-From \texttt{Src/}, \texttt{make examples}, \texttt{make test}, \texttt{make validate},
+From \texttt{Python/}, \texttt{make examples}, \texttt{make test}, \texttt{make validate},
 \texttt{make benchmark} and \texttt{make all} select increasingly extensive runs. Both the Python
 interpreter and output location are parameters, for example:
 \par\noindent\begin{minipage}{\linewidth}
@@ -115,7 +126,7 @@ make all PYTHON=python3 OUTPUT=results
 \end{lstlisting}
 \end{minipage}\par
 Make is optional: all targets are thin wrappers around the Python commands documented below.
-On Windows, \texttt{Src\textbackslash run\_tests.bat --full} is an alternative. Set the
+On Windows, \texttt{Python\textbackslash run\_tests.bat --full} is an alternative. Set the
 \texttt{PYTHON} environment variable to select another executable. Shell examples in this manual
 use single-line commands that can also be entered in PowerShell.
 
@@ -183,7 +194,7 @@ assert decomposition(order, (4, 1)) is None
 \end{minipage}\par
 \path{is_representable(order, alpha)} decides whether the nonzero target is a sum of integral
 squares. It returns false for zero and for elements outside the totally positive cone.
-\path{exact_length(order, alpha, *, balance=True)} returns an integer in
+\path{exact_length(order, alpha, *, balance=True, method="hash")} returns an integer in
 $\{1,2,3,4,5\}$, or \texttt{None} for a nonrepresentable nonzero target. In particular,
 \texttt{None} is not the numerical length zero. \texttt{decomposition} accepts the same parameters
 and returns a list of roots of minimal length, or \texttt{None}. Both routines raise
@@ -199,6 +210,27 @@ Pythagoras-number bounds. It is stronger than the conclusion of the substitution
 substitution, without rerunning the search. This certifies the identity, not minimality. As a
 standalone identity check it can accept the empty tuple for zero; this does not change the
 nonzero domain of \path{exact_length} and \texttt{decomposition}.
+
+\Needspace{17\baselineskip}
+\subsection{Choosing a storage method}
+Both \path{exact_length} and \texttt{decomposition} accept a keyword
+\texttt{method}. The default \texttt{"hash"} stores all distinct pair sums when a
+pair table is required. The alternative \texttt{"stream"} uses space linear in
+the number of distinct admissible squares, also when constructing a minimal
+decomposition. Any other method raises \texttt{ValueError}. Both methods
+support \texttt{balance=False}. Witnesses may differ between methods.
+
+\begin{lstlisting}[language=Python]
+order = RealQuadraticOrder(17)
+alpha = (1095, 0)
+roots = decomposition(order, alpha, method="stream")
+assert roots is not None and len(roots) == 4
+assert verify_decomposition(order, alpha, roots)
+assert exact_length(order, alpha, method="hash") == len(roots)
+\end{lstlisting}
+Prefer \texttt{"stream"} if the pair table would be too large. For a
+five-square decomposition this may cost several extra passes. If only a
+decision is needed, call \path{exact_length} directly.
 
 \subsection{Pythagoras numbers and witnesses}
 \par\noindent\begin{minipage}{\linewidth}
@@ -253,6 +285,9 @@ pair-sum count and a logarithmic row-work statistic. The historical field name \
 means the number of \emph{admissible roots}, not the size of a rectangular enclosing box.
 \path{sigma_row} is the sum of $1+\log_2(1+|I_v^{\rm tr}|)$ over all inspected rows, including
 empty rows. Only this logarithmic diagnostic is floating point.
+Profiling constructs the entire pair-sum set to count its distinct entries.
+Use \path{relevant_squares} alone when an explicit pair table would be too large.
+A profile requires a totally positive target.
 
 The \texttt{tables} module enumerates totally positive targets under a trace bound and computes
 length distributions. The \texttt{experiments} module contains the independent coefficient-box
@@ -280,11 +315,12 @@ model outputs are supplied separately from the driver.
 python -m quadratic_sos length --D 10 --alpha 18,2
 python -m quadratic_sos decompose --D 10 --alpha 18,2
 python -m quadratic_sos length --D 10 --alpha 4,1
+python -m quadratic_sos decompose --D 17 --alpha 1095,0 --method stream
 python -m quadratic_sos pythagoras --D 13
 \end{lstlisting}
 \end{minipage}\par
 Commands accept \texttt{--compact}; length and decomposition commands also accept
-\texttt{--no-balance}. JSON encodes infinity/nonrepresentability as \texttt{null} in the
+\texttt{--no-balance} and \texttt{--method hash} or \texttt{--method stream}. JSON encodes infinity/nonrepresentability as \texttt{null} in the
 \texttt{length} field and false in \texttt{represented}. A nonrepresentable valid target is not a
 command failure. The decomposition response includes \texttt{certified}, which asserts exact
 substitution, not a separate proof of minimality. Invalid syntax and invalid mathematical-domain
@@ -311,9 +347,16 @@ backscaled exactly. The constructor rejects non-squarefree radicands, and the no
 contract is enforced before searching. This is the implementation material that accompanies the
 mathematical article; installation and per-routine calling sequences are kept in this manual.
 
-The pair-sum table is the principal memory bottleneck. For $M$ distinct relevant squares, its
-size can grow quadratically. The supplied implementation does not use the optional low-memory
-sorted-stream method discussed in the article. Norm-sensitive bounds concern the search after
+With $M$ distinct squares, the default pair table has at most $M(M+1)/2$
+entries. The \texttt{stream} method checks triples by testing the complement
+of each unordered pair in the square set. For four squares, two heaps
+merge sums and complements in lexicographic order, each heap containing
+at most $M$ entries. Five-root recovery repeats this merge on successive
+remainders using the same sorted squares and root map. The method discards
+each pair of heaps before starting the next merge. The length-only routine
+never needs to construct a five-term witness.
+
+Norm-sensitive bounds concern the search after
 balancing and their constants depend on the field and chosen unit. Large radicands can incur
 substantial exact squarefreeness-testing and Pell-unit costs, which are not hidden behind the
 fixed-field complexity statements.
@@ -323,7 +366,7 @@ fixed-field complexity statements.
 The supplied regression tests are run by
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
-python Src/scripts/run_all_checks.py
+python Python/scripts/run_all_checks.py
 \end{lstlisting}
 \end{minipage}\par
 They cover invalid domains, exact sign decisions, arithmetic identities, boundary rows, unit-square
@@ -335,7 +378,7 @@ claim to have executed all supported interpreter and operating-system combinatio
 The larger deterministic sweep is
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
-python Src/scripts/full_validation.py --output-dir Src/results
+python Python/scripts/full_validation.py --output-dir Python/results
 \end{lstlisting}
 \end{minipage}\par
 The full sum-of-squares sweep uses all $61$ squarefree radicands through $101$ and targets up to
@@ -346,18 +389,17 @@ Pythagoras classification. It shares ring arithmetic with the package, separatel
 coordinates. The smaller experiment sweep is distinct from this full validation run.
 A zero mismatch count is evidence on this finite corpus, not a replacement for the mathematical
 proofs. The tests distinguish successful exact substitution from separate minimality or completeness
-claims. Outputs are written under \texttt{Src/results/}; the reference files in \texttt{Src/data/}
+claims. Outputs are written under \texttt{Python/results/}; the reference files in \texttt{Python/data/}
 are not overwritten. \path{run_all_checks.py --full} combines the example driver, regression
 suite and this sweep, stopping immediately if a component fails.
 
 \subsection{Recreating tables and figures}
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
-python Src/scripts/reproduce_tables.py --output-dir Src/results
+python Python/scripts/reproduce_tables.py --output-dir Python/results
 \end{lstlisting}
 \end{minipage}\par
-The script generates tab-separated data and PDF/PNG figures in
-\texttt{Src/results/figures/}. It records Python version, platform, architecture, package version,
+Data go to \path{Python/results/} and plots to its \path{figures/} subdirectory. It records Python version, platform, architecture, package version,
 repeat counts and the timing statistic in \path{benchmark_environment.json}.
 The main files are \path{sos_D10_distribution.txt}, \path{sos_cross_field.tsv},
 \path{sos_balancing_ablation.tsv}, \path{sos_exact_length_baseline.tsv} and
@@ -365,53 +407,103 @@ The main files are \path{sos_D10_distribution.txt}, \path{sos_cross_field.tsv},
 The \texttt{--quick} option uses smaller bounds and one timing repetition for a smoke run, not the
 article's full tables. Figures compare Pell-orbit row bounds and specialised versus coefficient-box
 exact-length timings. Benchmark length decisions do not measure constructive recovery time.
-Each timing is a median over the stated repetitions. Structural columns are deterministic;
-runtimes depend on scheduling, interpreter, hardware and memory behaviour. Do not assert that a
-median measured in one set of runs is less than another independently measured median merely
-because their phases are related. The regression tests impose no speed threshold.
+Structural columns are deterministic. Wall times depend on the machine,
+the interpreter and scheduling. The regression tests impose no speed threshold.
 
-Preprocessing times cover enumeration and coefficient preparation; combination times cover the
-additive search; full routine times include input checking, preparation and recovery of the returned
-objects. Optional presentation sorting performed by a result property after the call is not part of
-the routine time. When phases are reported from separate runs, they need not add up to the separately
-reported total. The generic comparisons are internal exact baselines, not measurements of SageMath,
-PARI/GP or Magma, and no performance superiority over those systems is claimed.
+\subsection{Comparing the two storage methods}
+\begin{lstlisting}
+python Python/scripts/compare_methods.py --output-dir Python/results
+\end{lstlisting}
+This standard-library driver writes \path{sos_method_comparison.json}
+and runs as part of \texttt{--benchmarks}. Its twelve inputs exercise
+lengths three, four and five, each specified before the timed runs.
+The first eight are $k^2+2$ and $k^2+6$ for
+$k\in\{11,17,23,33\}$ in the order for $D=17$.
+The remaining four are $(D+8,2)$ for $D=k^2+1$ with
+$k\in\{61,127,259,511\}$. Every returned root list is checked for its
+prescribed length and by substitution.
+
+The script warms both methods on an existing order and times each complete
+decomposition call five times, alternating the order of the methods.
+The output records all five elapsed times in nanoseconds, their median
+in milliseconds, hardware and interpreter metadata, and the number of
+squares. The \texttt{--repeats} option changes the number of timed calls.
+A separate call with \texttt{tracemalloc} records the peak number of
+traced bytes. Divide by 1024 for KiB. These peaks measure Python allocations
+during a call and exclude process start-up and operating-system overhead.
+Use a fresh interpreter with tracing disabled at launch.
+
+\subsection{Optional PARI/GP comparison}
+To run the additional benchmark, install the CyPari2 interface. The
+reference runs used CyPari2 2.2.4 and PARI/GP 2.17.2. A source build
+may require the PARI library, development headers and a C compiler.
+A binary wheel can supply the library. Run the comparison separately
+or add \texttt{--pari} to the combined checks.
+\begin{lstlisting}
+python -m pip install "./Python[repro,pari]"
+python Python/scripts/compare_pari.py --output-dir Python/results
+python Python/scripts/run_all_checks.py --full --benchmarks --notebook --pari
+\end{lstlisting}
+The separate command is also available as \texttt{make pari} in the
+Python project directory. Keep \path{GP/trace_search.gp} beside the
+Python tree. The driver constructs the examples, calls GP in-process and
+checks the answers and vector counts with two enumeration flags.
+The driver tries ranks one to five in order, verifies each successful
+GP witness and compares the resulting length with the hash method.
+For these non-zero targets \path{answer} is the first successful rank,
+or zero if no rank succeeds.
+
+Compare \path{answer} and \path{columns_by_rank} against
+\path{Python/data/pari_comparison.json}. A discrepancy raises an error.
+The output includes the raw times in nanoseconds and medians in milliseconds
+for seven calls after a warm-up. Elapsed times will vary. This experiment
+stores all short vectors up to simultaneous sign. Use only small bounds.
+PARI uses floating point internally. The package's exact decision routines
+do not call this comparison.
+
+\subsection{Other examples}
+From the archive root run \path{python Python/examples/quickstart.py}
+or \path{python Python/scripts/validation_sweep.py}.
+The scripts \path{balancing_ablation.py}, \path{cross_field_distributions.py}
+and \path{real_quadratic_sos_table.py} in \path{Python/scripts/} can
+also be run with Python and no arguments. The first includes a deliberately
+unbalanced search and can take considerably longer than its balanced
+counterpart.
+For each, the file of the same stem with suffix \texttt{.txt} under
+\path{Python/data/model/} gives the expected output for the default
+arguments. Compare the deterministic columns, allowing for timing variation.
 
 \subsection{Notebook and complete execution}
-The executed \path{Src/notebooks/paper_illustrations.ipynb} presents positive and negative
+The executed \path{Python/notebooks/paper_illustrations.ipynb} presents positive and negative
 examples, arithmetic checks and the package's finite computations. It may also be opened directly
-in Jupyter. A non-interactive rerun is:
+in Jupyter. For a non-interactive rerun, use the IPython driver below.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
-python Src/scripts/run_all_checks.py --notebook
-python Src/scripts/run_all_checks.py --full --benchmarks --notebook
+python Python/scripts/run_all_checks.py --notebook
+python Python/scripts/run_all_checks.py --full --benchmarks --notebook
 \end{lstlisting}
 \end{minipage}\par
 The second command writes complete logs, JUnit test results, validation JSON, an executed notebook
 and \texttt{verification.json} under the output directory. Generated timing data are not used as
-expected-output oracles. A requested optional stage fails rather than pretending to have run if its
-dependencies are missing. The mandatory standalone example requires none of those optional tools.
+expected-output oracles. The driver exits with a non-zero status if any requested stage fails. The mandatory standalone example requires none of those optional tools.
 
 \subsection{Independent integer-reference audit}
-The file \path{Src/tests/reference_oracle.py} contains a separate implementation
+The file \path{Python/tests/reference_oracle.py} contains a separate implementation
 of quadratic arithmetic, positivity, target enumeration, safe root bounds and
 successive finite sumsets. It imports no production package. It does not call
 Peters' criterion, the production row search, balancing, or the field-specific
 Pythagoras table. Its general five-square search uses the mathematical upper bound
 stated in the article, rather than consulting a classification routine.
 
-For a weighted target it uses the safe bound
-\[
-\Tr(x^2)\le\left\lceil\Tr(\alpha)\Tr(a)/\N(a)\right\rceil,
-\]
-followed by a coarse coefficient box and an independent exact acceptance test.
-This is a validation oracle for small inputs, not an optimised comparison baseline.
+For each target it computes a safe coefficient box from the trace bound
+$\Tr(x^2)\le2\Tr(\alpha)$ and tests the two embeddings by trace and norm.
 The audit covers all squarefree $D\le41$ and all 628 totally positive targets
-of trace at most 16. The diagonal audit also includes unequal rational and
-non-rational coefficients and repeated coefficients. Its deterministic summary
-is supplied as \path{Src/data/independent_audit.json}.
+of trace at most 16. It checks both storage methods, with balancing on and off,
+against a separately computed length. The resulting 2,512 decisions and 1,360
+minimal decompositions include four runs per target. The deterministic summary
+is supplied as \path{Python/data/independent_audit.json}.
 \begin{lstlisting}
-python Src/scripts/independent_audit.py --output Src/results/independent_audit.json
+python Python/scripts/independent_audit.py --output Python/results/independent_audit.json
 \end{lstlisting}
 The normal \texttt{run\_all\_checks.py --full} command includes this audit.
 Tests additionally exercise non-integral certificate rejection, half-open balancing
@@ -421,31 +513,24 @@ acceptance decisions.
 
 
 \section{Portability, resource limits and development}
-The package is pure Python and has no processor-specific arithmetic or fixed-width integer
-constants. The final local checks recorded in the reference environment used CPython 3.13.5 on
-Linux x86\_64. The GitHub workflow is configured for Python 3.10--3.13 on Linux, macOS and Windows;
-that configuration is not evidence that remote jobs have already run. No unobserved portability
-result is asserted. The source targets Python 3.10 syntax and does not depend on the iteration order
+The core package is pure Python and has no processor-specific arithmetic or fixed-width integer
+constants. Each timing dataset records its interpreter and platform.
+The source targets Python 3.10 syntax and does not depend on the iteration order
 of random hash seeds for correctness. Witnesses are verified by their identities, not presumed
 unique.
 
-All searches terminate on the stated finite mathematical inputs, but large numeric traces, high
-rank and skew embeddings can exhaust time or memory. The implementation does not impose a silent
+All searches terminate on the stated finite mathematical inputs, but large numeric traces, large
+square sets and skew embeddings can exhaust time or memory. The implementation does not impose a silent
 cutoff, replace a failed search by an approximate answer, or interpret a resource exception as
 nonrepresentability. A process interrupted by a user or the operating system has not produced a
 mathematical negative certificate. Run small bounds first and inspect state and candidate counts
 before increasing a workload.
 
-The core algorithms are exact; the \texttt{float} values in timing, logarithmic diagnostics and
-matplotlib output have no role in accepting a root or a representation. The reference implementation
-favours readability and auditability. Compiled arithmetic or a different exact enumeration backend
-could be added, but no such backend or unrun computer-algebra timing table is included here.
-
-The degree-two formulas exploit a binary trace form and explicit signs of quadratic surds.
-In a totally real field of higher degree the trace form remains positive definite, but enumeration
-uses a higher-dimensional lattice and embedding inequalities require more general certified real
-algebraic arithmetic. The present packages do not implement that extension. They also do not decide
-universality merely by observing an empty bounded-truant list.
+The core algorithms are exact. The \texttt{float} values in timing, logarithmic diagnostics and
+matplotlib output have no r\^ole in accepting a root or a representation. The reference implementation
+favours readability and auditability. The degree-two formulae exploit a binary trace form and explicit signs of
+quadratic surds. In higher degree, enumeration would require a
+higher-dimensional lattice and certified algebraic comparisons.
 
 \subsection{Maintaining the source and building documentation}
 New routines should preserve integer input and exact-output contracts and should add a regression
@@ -456,21 +541,16 @@ must not require editing the expected mathematical model outputs.
 The manual source is self-contained in \texttt{userManual/userManual.tex}. From that directory,
 run \texttt{pdflatex userManual.tex} twice, then place the resulting PDF at the software root as
 \texttt{userManual.pdf}. Only the LaTeX source belongs in \texttt{userManual/} in the distributed
-archive; auxiliary compilation files are excluded. In the complete repository,
-\path{tools/build_software.py} creates and checks the strict three-entry software ZIP.
-The article's separate LaTeX source, bibliography and figures are in \texttt{paper/}.
+archive. Auxiliary compilation files are excluded.
 
-\clearpage
 \section{Licence, availability and contact}
-The software is distributed under the MIT licence in \texttt{Src/LICENSE}. Standard Python,
+The software is distributed under the MIT licence in \texttt{Python/LICENSE}. Standard Python,
 pytest, Jupyter and matplotlib are separately installed tools with their own licences; their
 implementations are not included in this archive. Only source code, documentation and the data required for use and testing are distributed;
 compiled Python caches and third-party implementations are excluded.
 
-The source repositories are cited below \cite{self,companion}. This software component identifies
-version 1.2.1. Its supplied files and checksums identify the resubmission snapshot; no pre-existing
-GitHub tag, DOI, arXiv record or CALGO algorithm number is assumed. The placeholder
-\texttt{XXXX} in the article title is reserved for editorial assignment.
+The source repository~\cite{self} contains the implementation. For a fixed
+list of diagonal coefficients, see the companion package~\cite{companion}.
 Questions and reports of reproducible failures may be sent to
 \path{tomasz.marcin.kania@gmail.com}. Include the package version, radicand, integer input pairs,
 command, traceback where applicable, and the exact expected mathematical property.
@@ -479,6 +559,6 @@ command, traceback where applicable, and the exact expected mathematical propert
 \bibitem{companion} Tomasz Kania. 2026. \emph{quadratic\_diagonal: companion real-quadratic software.}
 \url{https://github.com/tomaszkania/quadratic_diagonal}.
 \bibitem{self} Tomasz Kania. 2026. \emph{quadratic\_sos: exact real-quadratic algorithms and user manual.}
-Version 1.2.1, software. \url{https://github.com/tomaszkania/quadratic_sos}.
+Version 1.3.0, software. \url{https://github.com/tomaszkania/quadratic_sos}.
 \end{thebibliography}
 \end{document}

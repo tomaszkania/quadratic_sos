@@ -8,18 +8,25 @@ an explicit minimal sum-of-squares decomposition.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Literal, Optional, Set, Tuple
 import warnings
 
 from quadratic_sos.enumeration import is_representable, relevant_squares_with_roots
 from quadratic_sos.ring import RealQuadraticOrder
 from ._inputs import require_pair
+from ._stream import four_squares, three_squares
 
 Pair = Tuple[int, int]
 ZERO: Pair = (0, 0)
 
 
-def exact_length(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = True) -> Optional[int]:
+def exact_length(
+    order: RealQuadraticOrder,
+    alpha: Pair,
+    *,
+    balance: bool = True,
+    method: Literal["hash", "stream"] = "hash",
+) -> Optional[int]:
     """Compute the exact integral length ``ell_D(alpha)`` for nonzero ``alpha``.
 
     Parameters
@@ -28,6 +35,11 @@ def exact_length(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = True
         Ambient maximal order.
     alpha : tuple[int, int]
         Nonzero coefficient pair ``(a, b)`` representing ``a + b*omega_D``.
+    balance : bool, default=True
+        Search a balanced unit-square multiple before rescaling any roots.
+    method : {"hash", "stream"}, default="hash"
+        Store pair sums explicitly or use linear-space complement searches.
+        The latter may incur extra heap operations for four or five squares.
 
     Returns
     -------
@@ -39,9 +51,10 @@ def exact_length(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = True
     Raises
     ------
     ValueError
-        If ``alpha`` is the zero element. The package follows the paper and
-        treats exact length only for nonzero inputs.
+        If ``alpha`` is zero or the requested method is unknown.
     """
+    if method not in ("hash", "stream"):
+        raise ValueError("method must be 'hash' or 'stream'")
     alpha = require_pair(alpha, "alpha")
     if alpha == ZERO:
         raise ValueError("exact_length is defined only for nonzero elements of O_D")
@@ -64,6 +77,13 @@ def exact_length(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = True
     if p == 3:
         return 3
 
+    if method == "stream":
+        if three_squares(order, beta, S, Hs) is not None:
+            return 3
+        if p == 4 or four_squares(order, beta, sorted(S)) is not None:
+            return 4
+        return 5
+
     T2 = _pair_sum_set(order, S)
 
     for s in S:
@@ -82,7 +102,13 @@ def exact_length(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = True
     return 5
 
 
-def decomposition(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = True) -> Optional[List[Pair]]:
+def decomposition(
+    order: RealQuadraticOrder,
+    alpha: Pair,
+    *,
+    balance: bool = True,
+    method: Literal["hash", "stream"] = "hash",
+) -> Optional[List[Pair]]:
     """Return a minimal sum-of-squares decomposition of nonzero ``alpha``.
 
     Parameters
@@ -91,6 +117,11 @@ def decomposition(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = Tru
         Ambient maximal order.
     alpha : tuple[int, int]
         Nonzero target element in coefficient form.
+    balance : bool, default=True
+        Search a balanced unit-square multiple before rescaling any roots.
+    method : {"hash", "stream"}, default="hash"
+        Store pair sums explicitly or use linear-space complement searches.
+        The latter may incur extra heap operations for four or five squares.
 
     Returns
     -------
@@ -104,9 +135,10 @@ def decomposition(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = Tru
     Raises
     ------
     ValueError
-        If ``alpha`` is the zero element. The package follows the paper and
-        treats constructive output only for nonzero inputs.
+        If ``alpha`` is zero or the requested method is unknown.
     """
+    if method not in ("hash", "stream"):
+        raise ValueError("method must be 'hash' or 'stream'")
     alpha = require_pair(alpha, "alpha")
     if alpha == ZERO:
         raise ValueError("decomposition is defined only for nonzero elements of O_D")
@@ -120,9 +152,11 @@ def decomposition(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = Tru
     Hs: Set[Pair] = set(S_list)
 
     def _root(square: Pair) -> Pair:
+        """Recover the chosen root of a square value."""
         return sq_to_root[square]
 
     def _rescale(roots: List[Pair]) -> List[Pair]:
+        """Transport the roots to the original target."""
         return [order.mul(backscale, root) for root in roots]
 
     if beta in Hs:
@@ -132,6 +166,21 @@ def decomposition(order: RealQuadraticOrder, alpha: Pair, *, balance: bool = Tru
         diff = order.sub(beta, s)
         if diff in Hs:
             return _rescale([_root(s), _root(diff)])
+
+    if method == "stream":
+        triple = three_squares(order, beta, S_list, Hs)
+        if triple is not None:
+            return _rescale([_root(value) for value in triple])
+        if p >= 4:
+            quadruple = four_squares(order, beta, S_list)
+            if quadruple is not None:
+                return _rescale([_root(value) for value in quadruple])
+        if p == 5:
+            for s in sorted(S_list, key=order.trace, reverse=True):
+                quadruple = four_squares(order, order.sub(beta, s), S_list)
+                if quadruple is not None:
+                    return _rescale([_root(value) for value in (s, *quadruple)])
+        raise RuntimeError("No decomposition within the Pythagoras bound")
 
     T2_witness = _pair_sum_witness(order, S_list)
 
@@ -194,6 +243,7 @@ def verify_decomposition(order: RealQuadraticOrder, alpha: Pair, roots: List[Pai
         total = order.add(total, order.sqr(root))
     return total == alpha
 
+
 def _pair_sum_set(order: RealQuadraticOrder, squares: List[Pair]) -> Set[Pair]:
     """Return the unordered pair-sum set ``{s_i + s_j}``.
 
@@ -213,12 +263,11 @@ def _pair_sum_set(order: RealQuadraticOrder, squares: List[Pair]) -> Set[Pair]:
     -----
     RuntimeWarning
         When the explicit ``T_2`` construction is likely to require substantial
-        quadratic memory. In that regime the Schroeppel--Shamir variant
-        discussed in the paper may be preferable.
+        quadratic memory. In that regime the streamed method may be preferable.
     """
     if len(squares) > 5000:
         warnings.warn(
-            "Building T2 explicitly uses O(M^2) memory; for very large search sets consider a lazy meet-in-the-middle variant.",
+            "Building T2 explicitly uses O(M^2) memory; for very large search sets use method='stream' to limit memory.",
             RuntimeWarning,
             stacklevel=2,
         )
@@ -252,7 +301,7 @@ def _pair_sum_witness(order: RealQuadraticOrder, squares: List[Pair]) -> Dict[Pa
     """
     if len(squares) > 5000:
         warnings.warn(
-            "Building T2 witnesses explicitly uses O(M^2) memory; for very large search sets consider a lazy meet-in-the-middle variant.",
+            "Building T2 witnesses explicitly uses O(M^2) memory; for very large search sets use method='stream' to limit memory.",
             RuntimeWarning,
             stacklevel=2,
         )

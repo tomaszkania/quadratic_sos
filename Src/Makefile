@@ -1,14 +1,16 @@
 PYTHON ?= python3
 OUTPUT ?= results
-.PHONY: examples test validate benchmark notebook all
+.PHONY: examples test validate benchmark notebook pari all
 examples:
 	$(PYTHON) drivers/check_examples.py --output $(OUTPUT)/example_output.json
 test:
 	$(PYTHON) scripts/run_all_checks.py --output-dir $(OUTPUT)
 validate:
-	$(PYTHON) scripts/full_validation.py --output-dir $(OUTPUT)
+	$(PYTHON) scripts/run_all_checks.py --full --output-dir $(OUTPUT)
 benchmark:
-	$(PYTHON) scripts/reproduce_tables.py --output-dir $(OUTPUT)
+	$(PYTHON) scripts/run_all_checks.py --benchmarks --output-dir $(OUTPUT)
+pari:
+	$(PYTHON) scripts/compare_pari.py --output-dir $(OUTPUT)
 notebook:
 	$(PYTHON) scripts/run_all_checks.py --notebook --output-dir $(OUTPUT)
 all:
