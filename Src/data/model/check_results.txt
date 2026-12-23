@@ -1,0 +1,17 @@
+PASS verification.json
+PASS example_output.json
+PASS independent_audit.json
+PASS benchmark_environment.json
+PASS sos_validation_summary.json
+PASS sos_method_comparison.json
+PASS sos_balancing_ablation.tsv
+PASS sos_cross_field.tsv
+PASS sos_exact_length_baseline.tsv
+PASS sos_validation_summary.tsv
+PASS sos_D10_distribution.txt
+PASS balancing_ablation.txt
+PASS quickstart.txt
+PASS validation_sweep.txt
+PASS cross_field_distributions.txt
+PASS real_quadratic_sos_table.txt
+All requested comparisons passed.

@@ -1,4 +1,4 @@
-"""Pythagoras number P(O_D) and explicit Pythagoras elements (Algorithm 4).
+"""Pythagoras number P(O_D) and explicit Pythagoras elements.
 
 The classification is from [KRS, Theorem 3.1].  Witnesses are verified
 via the exact_length routine.

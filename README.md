@@ -53,7 +53,7 @@ For squarefree $D\geq2$, a pair `(u, v)` means $u+v\omega$, with $\omega=(1+\sqr
 | Option | How it works |
 | --- | --- |
 | `method="hash"` (default) | Stores pair sums for fast lookups. The table can grow quadratically in the number of admissible squares. |
-| `method="stream"` | Generates ordered pair sums as needed. Storage grows linearly in the number of admissible squares, at the cost of extra work for some targets. |
+| `method="stream"` | Generates ordered pair sums as needed. After balancing, storage grows linearly in the number of admissible squares, at the cost of extra work for some targets. |
 
 Both methods compute the same minimum. Different root tuples can realise it. To request a decomposition as JSON, run
 
@@ -71,6 +71,8 @@ python scripts/run_all_checks.py --full --benchmarks --notebook
 ```
 
 For the optional [PARI/GP comparison](GP/), install `.[repro,pari]` with a working PARI installation and append `--pari` to the last command. The `notebook` extra includes JupyterLab for interactive use. The notebook locates the local package automatically.
+
+After a full benchmark run, compare the exact results with the reference data using `python scripts/check_results.py`. If you have also run the PARI/GP comparison, use `python scripts/check_results.py --pari`. Version 1.3.1 retains the original 1.3.0 measurements and checks deterministic results separately from timing and allocation data.
 
 Generated files go to `Src/results/` and leave the [reference data](Src/data/) unchanged. The method comparison measures elapsed time and peak Python allocations in separate runs. Both depend on the environment.
 

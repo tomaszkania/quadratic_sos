@@ -67,3 +67,34 @@ def test_cli_invalid_radicand_is_a_usage_error(capsys: pytest.CaptureFixture[str
     diagnostic = capsys.readouterr().err
     assert "not squarefree" in diagnostic
     assert "Traceback" not in diagnostic
+
+
+def test_ordered_coordinate_and_certificate_containers() -> None:
+    """Reject spurious certificates obtained by iterating over keys or sets."""
+    order = RealQuadraticOrder(10)
+    for bad in ({1: "not a coordinate", 0: None}, {0, 1}, frozenset((0, 1)), bytearray([1, 0])):
+        with pytest.raises(TypeError):
+            exact_length(order, bad)
+        assert not verify_decomposition(order, (1, 0), [bad])
+    for collection in ({(1, 0): "not a root"}, {(1, 0)}):
+        assert not verify_decomposition(order, (1, 0), collection)
+    assert verify_decomposition(order, (1, 0), [[1, 0]])
+
+
+def test_portable_windows_launcher() -> None:
+    """Check the batch entry point and run it from outside the package on Windows."""
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    base = Path(__file__).resolve().parents[1]
+    command = base / "run_tests.bat"
+    assert '"scripts\\run_all_checks.py" %*' in command.read_text(encoding="ascii")
+    if os.name == "nt":
+        run = subprocess.run(
+            [os.environ["COMSPEC"], "/d", "/c", str(command), "--help"],
+            cwd=base.parent, env={**os.environ, "PYTHON": sys.executable},
+            check=True, capture_output=True, text=True, timeout=60,
+        )
+        assert "--output-dir" in run.stdout

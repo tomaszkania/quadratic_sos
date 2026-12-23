@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from quadratic_sos import __version__
 
 
 def run_step(name: str, command: list[str], output_dir: Path) -> None:
@@ -62,7 +64,10 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
     args = parser.parse_args()
     output_dir = args.output_dir.resolve()
+    if output_dir.is_relative_to((ROOT / "data").resolve()):
+        parser.error("choose an output directory outside the reference data tree")
     output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "verification.json").unlink(missing_ok=True)
     # This checks syntax compatibility, not execution on an untested interpreter.
     sources = sorted((ROOT / "src").rglob("*.py"))
     for source in sources:
@@ -82,7 +87,7 @@ def main() -> int:
                               str(output_dir / "paper_illustrations.executed.ipynb")], output_dir)
     record = {"python": platform.python_version(), "platform": platform.platform(),
               "implementation": platform.python_implementation(), "machine": platform.machine(),
-              "package_version": "1.3.0", "syntax_target": "3.10", "source_files_checked": len(sources),
+              "package_version": __version__, "syntax_target": "3.10", "source_files_checked": len(sources),
               "full_validation": args.full, "benchmarks": args.benchmarks, "notebook": args.notebook, "pari": args.pari,
               "requested_checks_passed": True}
     (output_dir / "verification.json").write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")

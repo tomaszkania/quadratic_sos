@@ -2,7 +2,7 @@
 
 This is a bounded experiment. PARI's qfminim uses floating-point arithmetic
 internally. The GP code checks both coordinates exactly for each candidate,
-and all successful matches are verified again in Python.
+and Python verifies the final witness for each flag on every positive case.
 """
 from __future__ import annotations
 

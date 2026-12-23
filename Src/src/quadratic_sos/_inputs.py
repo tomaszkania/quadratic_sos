@@ -5,8 +5,9 @@ and rational objects are not silently rounded or coerced to integers.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping, Set
 from operator import index
-from typing import Sequence
+from typing import Iterable, Sequence
 
 Pair = tuple[int, int]
 
@@ -60,7 +61,7 @@ def require_pair(value: Sequence[object], name: str = "value") -> Pair:
     TypeError
         If the argument is not a pair of exact integers.
     """
-    if isinstance(value, (str, bytes)):
+    if isinstance(value, (str, bytes, bytearray, Mapping, Set)):
         raise TypeError(f"{name} must be a pair of exact integers")
     try:
         if len(value) != 2:
@@ -69,3 +70,28 @@ def require_pair(value: Sequence[object], name: str = "value") -> Pair:
     except (TypeError, ValueError) as exc:
         raise TypeError(f"{name} must be a pair of exact integers") from exc
     return (require_integer(a, f"{name}[0]"), require_integer(b, f"{name}[1]"))
+
+
+def require_pairs(values: Iterable[Sequence[object]], name: str) -> tuple[Pair, ...]:
+    """Normalise an ordered collection of coordinate pairs.
+
+    Parameters
+    ----------
+    values : iterable of sequences
+        Ordered coordinate pairs. Mappings and sets are excluded at both levels.
+    name : str
+        Description of one entry for use in diagnostics.
+
+    Returns
+    -------
+    tuple of pairs of int
+        Coordinates in the order supplied.
+
+    Raises
+    ------
+    TypeError
+        If the container is unordered, a mapping or text, or an entry is invalid.
+    """
+    if isinstance(values, (str, bytes, bytearray, Mapping, Set)):
+        raise TypeError(f"expected an ordered collection of {name} pairs")
+    return tuple(require_pair(value, name) for value in values)

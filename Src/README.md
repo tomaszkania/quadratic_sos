@@ -51,3 +51,5 @@ times and separate peak Python allocations for twelve inputs of known
 length. For full validation, figures and notebooks, install `.[repro]` and
 run `python scripts/run_all_checks.py --full --benchmarks --notebook`.
 Generated files go to `results/`. Supplied references in `data/` remain unchanged.
+
+After a full benchmark run, compare the exact results with the reference data using `python scripts/check_results.py`. If you have also run the PARI/GP comparison, use `python scripts/check_results.py --pari`. Version 1.3.1 retains the original 1.3.0 measurements and checks deterministic results separately from timing and allocation data.

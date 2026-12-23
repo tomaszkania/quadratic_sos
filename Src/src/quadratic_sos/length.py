@@ -13,7 +13,7 @@ import warnings
 
 from quadratic_sos.enumeration import is_representable, relevant_squares_with_roots
 from quadratic_sos.ring import RealQuadraticOrder
-from ._inputs import require_pair
+from ._inputs import require_pair, require_pairs
 from ._stream import four_squares, three_squares
 
 Pair = Tuple[int, int]
@@ -235,11 +235,11 @@ def verify_decomposition(order: RealQuadraticOrder, alpha: Pair, roots: List[Pai
     """
     try:
         alpha = require_pair(alpha, "alpha")
-        roots = [require_pair(root, "root") for root in roots]
+        checked_roots = require_pairs(roots, "root")
     except (TypeError, ValueError):
         return False
     total = ZERO
-    for root in roots:
+    for root in checked_roots:
         total = order.add(total, order.sqr(root))
     return total == alpha
 

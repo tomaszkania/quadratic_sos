@@ -14,6 +14,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from quadratic_sos import __version__
 from quadratic_sos import RealQuadraticOrder, benchmark_exact_length
 from quadratic_sos.enumeration import relevant_squares
 from quadratic_sos.experiments import pell_orbit, search_profile, validation_sweep
@@ -224,7 +225,7 @@ def main() -> None:
     data.mkdir(parents=True, exist_ok=True)
     metadata = {"python": platform.python_version(), "platform": platform.platform(),
                 "machine": platform.machine(), "processor": _processor_name(),
-                "package_version": "1.3.0", "statistic": "median",
+                "package_version": __version__, "statistic": "median",
                 "baseline_repeats": 1 if args.quick else 3, "quick": args.quick}
     (data / "benchmark_environment.json").write_text(
         json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")

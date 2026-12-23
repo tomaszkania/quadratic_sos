@@ -2,6 +2,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern,microtype}
+\DisableLigatures{encoding=T1,family=lmtt}
 \usepackage[margin=25mm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,longtable,tabularx,array}
 \renewcommand{\leq}{\leqslant}
@@ -24,7 +25,7 @@
 \newcommand{\Tr}{\operatorname{Tr}}
 \newcommand{\N}{\operatorname{N}}
 \newcommand{\pkg}{\path{quadratic_sos}}
-\title{quadratic\_sos\\User manual\\\large Exact real-quadratic algorithms, version 1.3.0}
+\title{quadratic\_sos\\User manual\\\large Exact real-quadratic algorithms, version 1.3.1}
 \author{Tomasz Kania\\[3pt]
 \small Institute of Mathematics, Jagiellonian University\\
 \small {\L}ojasiewicza 6, 30-348 Krak\'ow, Poland\\
@@ -32,7 +33,7 @@
 \date{23 December 2026}
 \usepackage{needspace}
 \setcounter{tocdepth}{1}
-\hypersetup{pdftitle={quadratic\_sos 1.3.0 - User manual},pdfauthor={Tomasz Kania}}
+\hypersetup{pdftitle={quadratic\_sos 1.3.1 - User manual},pdfauthor={Tomasz Kania}}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -56,7 +57,7 @@ Python/              Python package, drivers and reference data
   tests/             regression and arithmetic tests
   scripts/           validation and experiment drivers
   examples/          short Python usage example
-  notebooks/         executed worked examples
+  notebooks/         worked examples
   data/              reference structural data and benchmark snapshots
   Makefile           parameterised commands
   run_tests.bat      Windows command wrapper
@@ -76,7 +77,9 @@ environment used CPython 3.12.16 on Linux x86\_64 and setuptools 84.2.1.
 The \texttt{test} extra installs pytest (tested with 9.2.0). The
 \texttt{repro} extra installs pytest together with Matplotlib, IPython
 and nbformat (tested with 3.10.8, 9.19.1 and 5.11.1 respectively).
-The \texttt{notebook} extra adds JupyterLab for interactive work.
+The \texttt{notebook} extra installs IPython, nbformat, Matplotlib and
+JupyterLab (version 4 or later) for interactive work. The automated notebook
+check uses IPython directly, so it requires no Jupyter server.
 The optional \texttt{pari} extra is needed only for the separate
 comparison described below. These third-party tools are installed
 separately.
@@ -85,7 +88,9 @@ To install in a virtual environment, run the following commands.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 python -m venv .venv
-# Activate the environment using the command for your operating system.
+# On Linux and macOS, run the following command.
+. .venv/bin/activate
+# In Windows PowerShell, use .\.venv\Scripts\Activate.ps1 instead.
 python -m pip install ./Python
 python -m quadratic_sos --help
 \end{lstlisting}
@@ -98,8 +103,10 @@ python Python/scripts/run_all_checks.py --full --benchmarks --notebook
 \end{lstlisting}
 \end{minipage}\par
 An initial pip installation may fetch build and optional dependencies. For an offline installation,
-install these dependencies from a local wheel collection first, then use
-\path{python -m pip install --no-build-isolation --no-deps ./Python}.
+install these dependencies from a local wheel collection first, then run
+\begin{lstlisting}
+python -m pip install --no-build-isolation --no-deps ./Python
+\end{lstlisting}
 The following check runs from source using only the standard library.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
@@ -109,26 +116,59 @@ python Python/drivers/check_examples.py
 The driver locates the adjacent source tree from its own file path, not from the current working
 directory. It reads \path{Python/data/model/example_input.json}, verifies its certificates, compares
 against \path{example_output.json}, and exits unsuccessfully on a mismatch. Its output deliberately
-contains no timing measurements. An optional output copy may be requested:
+contains no timing measurements. To retain a copy, run
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 python Python/drivers/check_examples.py --output Python/results/example_output.json
 \end{lstlisting}
 \end{minipage}\par
 
+Use \texttt{--input} and \texttt{--model} to supply the paths of a matching
+pair of UTF-8 JSON files. The driver compares the parsed output with the
+entire model before writing any requested copy. Use the supplied
+\path{Python/data/model/example_output.json} as a template. Each
+coordinate pair is an array of two integers. The input object has an array
+\path{lengths} of objects containing an integer \texttt{D} and a
+\path{target} pair, and an array \path{pythagoras_fields} of radicands.
+In the output, the corresponding keys are \path{lengths} and
+\path{pythagoras}. For the first supplied target, \texttt{[18,2]} at
+$D=10$, the length is 5 and \path{certificate_valid} is true.
+For the second, \texttt{[4,1]}, the length is \texttt{null} and
+\path{certificate_valid} is false because no certificate exists.
+
 \subsection{Command files}
-From \texttt{Python/}, \texttt{make examples}, \texttt{make test}, \texttt{make validate},
-\texttt{make benchmark} and \texttt{make all} select increasingly extensive runs. Both the Python
-interpreter and output location are parameters, for example:
+From \texttt{Python/}, \texttt{make examples} checks the model alone.
+The targets in the table invoke \path{scripts/run_all_checks.py} with
+the switches shown below. The separate targets \texttt{make pari}
+and \texttt{make check-results} run the GP comparison and the
+reference checks respectively. Every combined run checks the model
+and executes the regression suite. Switches are independent.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Make target & Additional switches \\
+\midrule
+\texttt{test} & none \\
+\texttt{validate} & \texttt{--full} \\
+\texttt{benchmark} & \texttt{--benchmarks} \\
+\texttt{notebook} & \texttt{--notebook} \\
+\texttt{all} & \texttt{--full --benchmarks --notebook} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Choose the executable and destination with \texttt{PYTHON} and
+\texttt{OUTPUT}, as in the following example.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 make all PYTHON=python3 OUTPUT=results
 \end{lstlisting}
 \end{minipage}\par
-Make is optional: all targets are thin wrappers around the Python commands documented below.
-On Windows, \texttt{Python\textbackslash run\_tests.bat --full} is an alternative. Set the
-\texttt{PYTHON} environment variable to select another executable. Shell examples in this manual
-use single-line commands that can also be entered in PowerShell.
+Make is optional. From the archive root on Windows, run
+\verb|.\Python\run_tests.bat --full| for the validation checks. The
+wrapper accepts the same switches as the combined runner. Set
+\texttt{PYTHON} to the path of a Python executable if necessary.
+Relative output paths given to Make and the Windows wrapper start
+in the Python project directory.
 
 \section{Representation of numbers and exactness}
 \label{sec:coordinates}
@@ -139,9 +179,11 @@ represents the maximal order of $\mathbb Q(\sqrt D)$. A pair \texttt{(a,b)} mean
 \sqrt D,&D\equiv2,3\pmod4.
 \end{cases}
 \]
-Pairs must contain Python integers. Approximate real or complex numbers, rational coefficients with
+Use ordered pairs of integers. Mappings and unordered containers
+such as sets are invalid as coordinate pairs. Certificate checkers
+reject these inputs too. Approximate real or complex numbers, rational coefficients with
 denominators, and elements from non-maximal orders are not supported input types. Pairs do not
-carry an order tag: the caller must not mix coordinates belonging to different radicands.
+carry an order tag. Keep coordinates for different radicands separate.
 
 Arithmetic uses arbitrary-precision integers. Ring multiplication, traces, norms, integer square
 roots and comparison of the two real embeddings contain no tolerance parameters or approximate
@@ -174,6 +216,10 @@ alone. Invalid command-line inputs produce a short diagnostic and exit status tw
 mathematical non-representability is a normal JSON result with exit status zero.
 
 \section{Public API and result contracts}
+Import the main routines from \pkg. Use the prefix
+\texttt{order.} for calls to order methods. Arguments after \texttt{*} must be
+passed by keyword. A bound on trace always includes its endpoint.
+
 \subsection{Representability, exact length and minimal decompositions}
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}[language=Python]
@@ -216,11 +262,16 @@ nonzero domain of \path{exact_length} and \texttt{decomposition}.
 Both \path{exact_length} and \texttt{decomposition} accept a keyword
 \texttt{method}. The default \texttt{"hash"} stores all distinct pair sums when a
 pair table is required. The alternative \texttt{"stream"} uses space linear in
-the number of distinct admissible squares, also when constructing a minimal
-decomposition. Any other method raises \texttt{ValueError}. Both methods
+the number of distinct admissible squares after balancing, including
+when constructing a minimal decomposition. For a displacement of $k$
+unit-square steps, the balancing stage also needs
+$O(\log(2+|k|))$ integer slots. The integers have variable bit length. Any other method raises \texttt{ValueError}. Both methods
 support \texttt{balance=False}. Witnesses may differ between methods.
 
 \begin{lstlisting}[language=Python]
+from quadratic_sos import (
+    RealQuadraticOrder, decomposition, verify_decomposition, exact_length,
+)
 order = RealQuadraticOrder(17)
 alpha = (1095, 0)
 roots = decomposition(order, alpha, method="stream")
@@ -235,7 +286,7 @@ decision is needed, call \path{exact_length} directly.
 \subsection{Pythagoras numbers and witnesses}
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}[language=Python]
-from quadratic_sos import pythagoras_certificate
+from quadratic_sos import RealQuadraticOrder, pythagoras_certificate
 certificate = pythagoras_certificate(RealQuadraticOrder(10))
 assert certificate.number == 5
 assert certificate.element == (18, 2)
@@ -252,7 +303,7 @@ lower-bound example but is not a machine-checkable proof of the global upper bou
 algebraic integer. Those upper bounds remain explicit mathematical dependencies of the paper.
 
 \subsection{Search sets and arithmetic}
-The enumeration module exposes
+The module \path{quadratic_sos.enumeration} exposes
 \path{enumerate_search_set(order, alpha)},
 \path{relevant_squares(order, alpha)} and
 \path{relevant_squares_with_roots(order, alpha)} for a totally positive target.
@@ -262,13 +313,35 @@ mapping each distinct square to one root. The decision routine uses the dictiona
 sorting the public presentation list is not charged as a constant-time operation. Decomposition
 recovery builds the root map once and reuses it when constructing pair-sum witnesses.
 
-\texttt{RealQuadraticOrder} provides \texttt{add}, \texttt{sub}, \texttt{mul}, \texttt{sqr},
-\texttt{pow}, \texttt{trace}, \texttt{norm}, \texttt{conjugate},
-\path{is_totally_positive}, and separate exact comparisons
-\path{sigma1_le} and \path{sigma2_le}. \texttt{order.elem(a,b)} creates a
-\texttt{QuadraticInteger} object, useful for display and operator notation. The computational
-interfaces use pairs. Arithmetic between tagged \texttt{QuadraticInteger} objects requires the
-same order.
+For an order with radicand \texttt{D}, \path{is_mod1} tests
+$D\equiv1\pmod4$, \path{omega_minpoly} gives the pair $(p,q)$ with
+$\omega_D^2=p+q\omega_D$, and \texttt{one} is $(1,0)$. These are
+properties. For pairs \texttt{x}, \texttt{y}, the methods
+\path{add(x,y)}, \path{sub(x,y)} and \path{mul(x,y)} return their sum,
+difference and product as pairs. The methods \path{sqr(x)},
+\path{pow(x,n)} for an integer $n\ge0$, and \path{conjugate(x)} return
+$x^2$, $x^n$ and $\overline{x}$, respectively. Both \path{trace(x)}
+and \path{norm(x)} return integers. The predicate
+\path{is_totally_positive(x)} requires strict positivity at both embeddings.
+
+Use \path{sigma1_le(x,y)} and \path{sigma2_le(x,y)} for $x\le y$
+at the individual embeddings. For totally positive \texttt{alpha},
+\path{trace_v_bound(alpha)} gives a bound for $|v|$ for roots
+$u+v\omega_D$. At integral $v$, \path{trace_row_bounds(alpha,v)}
+gives an inclusive enclosure for $u$ from the trace inequality,
+or \texttt{None} if the row is excluded. The two embedding tests
+can reduce it further. The method \path{pythagoras_number()} agrees
+with the package function on this order.
+
+For tagged arithmetic, \path{order.elem(a,b)} creates a
+\path{QuadraticInteger(a,b,order)} from integral coordinates, and
+\path{order.from_rational(n)} embeds an integer $n$ as $(n,0)$.
+Use the property \texttt{pair} to obtain the untagged pair expected
+by the solvers. Addition, subtraction and multiplication require the
+same order for both operands. Unary minus, \path{square()} and
+\path{conjugate()} return tagged elements. The methods
+\path{norm()}, \path{trace()} and \path{is_totally_positive()}
+give the corresponding integer or Boolean results.
 
 The cached \path{order.pell_unit} property returns the positive norm-one unit obtained from
 $x^2-Dy^2=1$. It need not be the smallest totally positive unit of the maximal order.
@@ -279,7 +352,7 @@ and binary-greedy refinement take $O(1+\log(1+|k|))$ unit-orbit operations for a
 $k$ unit-square steps; this is not a bound independent of input bit length.
 
 \subsection{Experiment helpers}
-\path{search_profile(order, alpha, balance=True)} reports the searched element, trace,
+\path{search_profile(order, alpha, *, balance=True)} reports the searched element, trace,
 trace-row bound, numbers of scanned and nonempty rows, accepted-root count, distinct-square count,
 pair-sum count and a logarithmic row-work statistic. The historical field name \path{box_size}
 means the number of \emph{admissible roots}, not the size of a rectangular enclosing box.
@@ -287,13 +360,52 @@ means the number of \emph{admissible roots}, not the size of a rectangular enclo
 empty rows. Only this logarithmic diagnostic is floating point.
 Profiling constructs the entire pair-sum set to count its distinct entries.
 Use \path{relevant_squares} alone when an explicit pair table would be too large.
-A profile requires a totally positive target.
+A profile requires a totally positive target. Its
+\path{as_dict()} method returns the fields in a dictionary.
+The \path{balanced} field records the requested setting, even when
+the element already lies in the chosen interval.
 
 The \texttt{tables} module enumerates totally positive targets under a trace bound and computes
 length distributions. The \texttt{experiments} module contains the independent coefficient-box
 length validator and the specialised-versus-box benchmark. The box validator deliberately avoids
 Peters' test, the directed row search and the Pythagoras classification, but shares basic ring
-arithmetic; independent rational-coordinate tests cover that shared layer separately.
+arithmetic. Independent rational-coordinate tests cover that shared layer separately.
+
+\path{validation_sweep(max_D, trace_bound)} takes an inclusive upper
+radicand limit of at least two and a non-negative trace limit. For
+all squarefree radicands in range it compares the two length methods
+(the production solver and the box validator). Read \path{field_count},
+\path{trace_bound}, \path{element_count} and \path{mismatches}
+on the returned \path{ValidationSummary}. A successful comparison
+has zero mismatches.
+
+\path{benchmark_exact_length(cases, *, repeats=3)} takes a list of
+\path{(D, alpha)} pairs with totally positive targets and a positive
+repeat count. Each \path{ExactLengthBenchmarkRow} contains the input,
+the agreed \texttt{length}, and the median times \path{specialised_ms}
+and \path{brute_force_ms} in milliseconds. Disagreement or a
+non-positive repeat count raises \texttt{ValueError}. Keep the trace
+small when using the box validator.
+
+The following helpers are available from the indicated submodules
+of \pkg.
+\begin{itemize}[leftmargin=*,nosep]
+\item In \texttt{tables}, \path{enumerate_totally_positive(order, trace_bound)}
+lists totally positive pairs up to a non-negative integer bound in
+$(\Tr(\alpha),a,b)$ order. \path{length_distribution(order, trace_bound)}
+returns a counter and a dictionary of first examples, keyed by length
+with \texttt{None} for nonrepresentable elements.
+\item In \texttt{experiments}, \path{pell_orbit(order, beta, max_k)}
+lists $u^{2k}\beta$ from $k=0$ to the non-negative integer
+\path{max_k}, using the order's Pell unit $u$. For small totally
+positive targets, \path{brute_force_relevant_squares(order, alpha)}
+returns the sorted distinct squares found in the box, and
+\path{brute_force_exact_length(order, alpha)} returns the length or
+\texttt{None}.
+\item In \texttt{pythagoras}, \path{verify_pythagoras_element(order)}
+returns the triple of classification value, witness pair and
+computed length. Compare the first and last entries for agreement.
+\end{itemize}
 
 \section{Worked certificates and command-line use}
 The main example has the explicit identity
@@ -338,8 +450,8 @@ may be empty. All endpoints use exact integer division and integer square roots.
 The \texttt{length} module distinguishes the lengths $1,2,3,4,5$ using the square set and pair-sum
 set. The decision phase for fields of Pythagoras number three avoids building pair sums once
 one- and two-square representations have been excluded. Constructive recovery may still need
-pair sums to find the three roots. Accordingly, the decision-only fast bound is not attributed to
-the constructive routine. General recovery stores witness pairs and, in the five-square case,
+a search over pairs to find the three roots. Accordingly, the decision-only fast bound is not attributed to
+the constructive routine. The hash method stores witness pairs and, in the five-square case,
 may require a further square-by-pair-sum search.
 
 Unit-square balancing is performed before enumeration unless explicitly disabled. The roots are
@@ -390,8 +502,34 @@ coordinates. The smaller experiment sweep is distinct from this full validation 
 A zero mismatch count is evidence on this finite corpus, not a replacement for the mathematical
 proofs. The tests distinguish successful exact substitution from separate minimality or completeness
 claims. Outputs are written under \texttt{Python/results/}; the reference files in \texttt{Python/data/}
-are not overwritten. \path{run_all_checks.py --full} combines the example driver, regression
-suite and this sweep, stopping immediately if a component fails.
+are not overwritten. {\small\verb|run_all_checks.py --full|} combines the example driver, regression
+suite, this sweep and the independent audit described below. It stops on the first failure.
+The full sweep writes \path{sos_validation_summary.json}.
+
+\subsection{Checking the reference results}
+The reference runs in \path{Python/data/} used version 1.3.0. Version 1.3.1
+retains these measurements and adds a comparison driver, stricter input
+validation and a corrected Windows launcher. The driver checks the
+recorded software versions separately. It compares exact results and
+run settings, excluding machine details, elapsed times and allocation peaks.
+
+To regenerate and compare the numerical results from the archive root,
+run the following commands in order.
+\begin{lstlisting}
+python Python/scripts/run_all_checks.py --full --benchmarks
+python Python/scripts/check_results.py
+\end{lstlisting}
+The second command checks the deterministic results against
+\path{Python/data/}. Consult
+\path{Python/data/model/check_results.txt} for the expected output.
+Elapsed times vary between runs. Set \texttt{--output-dir}
+on both commands to use a different results directory.
+To include the optional GP comparison, add \texttt{--pari} to
+\emph{both} commands after installing the extra dependencies below.
+The expected output for this case is in
+\path{Python/data/model/check_results_pari.txt}.
+From \texttt{Python/}, \texttt{make check-results} runs just the
+second step without GP on existing output.
 
 \subsection{Recreating tables and figures}
 \par\noindent\begin{minipage}{\linewidth}
@@ -453,30 +591,80 @@ GP witness and compares the resulting length with the hash method.
 For these non-zero targets \path{answer} is the first successful rank,
 or zero if no rank succeeds.
 
-Compare \path{answer} and \path{columns_by_rank} against
-\path{Python/data/pari_comparison.json}. A discrepancy raises an error.
+The driver raises an error if the two live GP searches disagree on
+the answer or vector counts, or if the Python answer differs.
+For a separate manual comparison, match the cases in
+\path{Python/results/pari_comparison.json} with those in
+\path{Python/data/pari_comparison.json}. Compare \path{answer} and
+\path{columns_by_rank} for each input. The GP driver itself does
+not read the reference JSON. To automate this comparison after a
+full run, use {\small\verb|check_results.py --pari|} as described above.
 The output includes the raw times in nanoseconds and medians in milliseconds
 for seven calls after a warm-up. Elapsed times will vary. This experiment
 stores all short vectors up to simultaneous sign. Use only small bounds.
 PARI uses floating point internally. The package's exact decision routines
 do not call this comparison.
 
+The GP file defines \path{trace_search(D, c, a, flag=0)}. Supply a
+squarefree radicand, a nonempty vector \texttt{c} of totally positive
+coefficient pairs and a totally positive target pair \texttt{a}.
+Use a two-entry GP vector for each pair. The last parameter selects
+the \texttt{qfminim} mode (0 for timing, 2 for the cross-check).
+The result \texttt{[ok,n,v]} gives a 0 or 1 decision, the number
+of stored columns up to simultaneous sign and a flat witness vector
+of consecutive coordinate pairs, empty on failure. For example,
+\texttt{trace\_search(5, [[1,0]], [1,0])} gives $\texttt{ok}=1$,
+$n=1$ and a root $\pm(1,0)$.
+The length comparison uses only unit coefficients and calls this
+fixed-rank procedure once per attempted rank.
+Set \texttt{--repeats} on \path{compare_pari.py} to any positive
+integer to change the number of timed calls.
+
 \subsection{Other examples}
-From the archive root run \path{python Python/examples/quickstart.py}
-or \path{python Python/scripts/validation_sweep.py}.
+From the archive root, run either of these examples.
+\begin{lstlisting}
+python Python/examples/quickstart.py
+python Python/scripts/validation_sweep.py
+\end{lstlisting}
+
 The scripts \path{balancing_ablation.py}, \path{cross_field_distributions.py}
 and \path{real_quadratic_sos_table.py} in \path{Python/scripts/} can
 also be run with Python and no arguments. The first includes a deliberately
 unbalanced search and can take considerably longer than its balanced
-counterpart.
+counterpart. To choose another orbit, supply \texttt{--D},
+\texttt{--a}, \texttt{--b} and \texttt{--max-k} for the radicand,
+the two coordinates and the last orbit index. The distribution
+scripts use \texttt{--fields} followed by a list of radicands or
+\texttt{--D} followed by one radicand, respectively. Both take
+\texttt{--trace-bound}. The small validation script takes
+\texttt{--max-D} (41) and \texttt{--trace-bound} (24). Inspect its
+reported mismatch count, as this script prints the count even on a
+disagreement.
 For each, the file of the same stem with suffix \texttt{.txt} under
 \path{Python/data/model/} gives the expected output for the default
 arguments. Compare the deterministic columns, allowing for timing variation.
 
 \subsection{Notebook and complete execution}
+For an interactive session, run
+\verb|python -m pip install "./Python[notebook]"| followed by
+{\small\verb|python -m jupyterlab Python/notebooks/paper_illustrations.ipynb|}
+from the archive root. The first cell finds the local source tree,
+so an existing environment with the notebook dependencies can also
+open the file directly. Run cells from the beginning with a fresh kernel.
+
 The executed \path{Python/notebooks/paper_illustrations.ipynb} presents positive and negative
-examples, arithmetic checks and the package's finite computations. It may also be opened directly
-in Jupyter. For a non-interactive rerun, use the IPython driver below.
+examples, arithmetic checks and the package's finite computations. To execute just this notebook, run
+{\small\verb|python Python/scripts/execute_notebook.py|}. The default output is
+\path{Python/results/paper_illustrations.executed.ipynb}. To choose
+another filename, supply \texttt{--output}. The script clears existing
+cell outputs, runs each code cell in order and validates the notebook
+format. Compare mathematical results with the executed copy in
+\texttt{notebooks/}. Timing values, paths and display formatting can vary.
+
+The notebook itself runs the model driver and writes the independent
+audit to \path{Python/results/independent_audit.json}, even if you
+redirect the executed notebook.
+For a combined run, use either command below.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 python Python/scripts/run_all_checks.py --notebook
@@ -485,7 +673,14 @@ python Python/scripts/run_all_checks.py --full --benchmarks --notebook
 \end{minipage}\par
 The second command writes complete logs, JUnit test results, validation JSON, an executed notebook
 and \texttt{verification.json} under the output directory. Generated timing data are not used as
-expected-output oracles. The driver exits with a non-zero status if any requested stage fails. The mandatory standalone example requires none of those optional tools.
+expected-output oracles. The driver exits with a non-zero status if any requested stage fails. The standalone model driver uses only the standard library.
+The optional \texttt{--output-dir} selects a destination for the combined
+run. Use a fresh directory outside \path{Python/data/} for each run. The combined
+driver clears the previous status file at the start. Check the process
+exit status and inspect the log for any failed stage. The reference
+\path{Python/data/verification.json} records a run including
+\texttt{--pari}. The flags in your own file describe the options
+you selected.
 
 \subsection{Independent integer-reference audit}
 The file \path{Python/tests/reference_oracle.py} contains a separate implementation
@@ -539,10 +734,14 @@ after changing search bounds, unit normalisation, caching or coefficient order. 
 must not require editing the expected mathematical model outputs.
 
 The manual source is self-contained in \texttt{userManual/userManual.tex}. From that directory,
-run \texttt{pdflatex userManual.tex} twice, then place the resulting PDF at the software root as
+use a LaTeX installation with Latin Modern, microtype, geometry, AMS
+maths packages, booktabs, longtable, tabularx, array, xcolor, listings,
+enumitem, xurl, hyperref and needspace. Run
+\texttt{pdflatex userManual.tex} twice, then place the resulting PDF at the software root as
 \texttt{userManual.pdf}. Only the LaTeX source belongs in \texttt{userManual/} in the distributed
 archive. Auxiliary compilation files are excluded.
 
+\Needspace{23\baselineskip}
 \section{Licence, availability and contact}
 The software is distributed under the MIT licence in \texttt{Python/LICENSE}. Standard Python,
 pytest, Jupyter and matplotlib are separately installed tools with their own licences; their
@@ -559,6 +758,6 @@ command, traceback where applicable, and the exact expected mathematical propert
 \bibitem{companion} Tomasz Kania. 2026. \emph{quadratic\_diagonal: companion real-quadratic software.}
 \url{https://github.com/tomaszkania/quadratic_diagonal}.
 \bibitem{self} Tomasz Kania. 2026. \emph{quadratic\_sos: exact real-quadratic algorithms and user manual.}
-Version 1.3.0, software. \url{https://github.com/tomaszkania/quadratic_sos}.
+Version 1.3.1, software. \url{https://github.com/tomaszkania/quadratic_sos}.
 \end{thebibliography}
 \end{document}
